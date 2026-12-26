@@ -1,0 +1,51 @@
+// ☰ Elenco: tutto ciò che è già finito, con ricerca, gruppi e «Da votare».
+let filtro = 'tutto', raggruppo = 'Saghe', cerca = '', scelto = null, salti = 0; // scelto: id della riga aperta
+const gruppiAperti = new Set();
+
+const vota = (o, dove) => el('div', { class: 'vota', role: 'group', 'aria-label': `Voto a ${o.t}` }, [1, 2, 3, 4, 5].map((i) => el('button', { ...premuto(o.v === i), 'data-f': `${dove} ${i}`, 'aria-label': quanteStelle(i), onclick: () => fatto(`${o.t}: ${quanteStelle(i)}`, [{ azione: 'voto', riga: o.id, voto: i }]) }, stellina(i <= o.v))));
+
+// Rivedere o rileggere riparte dall'inizio; un titolo messo da parte riparte dal suo segno.
+const rimetti = (o) => { const u = CONTA[o.tipo]?.[0]; return { azione: 'corso', riga: o.id, ...(u && (fatta(o) || !o.n) && { punto: { st: u === 'episodi' ? 1 : null, a: 0, u: o.u || u, tot: u === 'episodi' ? null : o.tot } }) }; };
+
+function rigaOpera(o) {
+  const su = scelto === o.id, corso = o.s === 'c';
+  return el('li', { class: 'opera', style: `--c:var(--${o.tipo})` },
+    el('button', { class: 'tocca', 'aria-expanded': String(su), 'data-f': 'riga ' + o.id, onclick: () => { scelto = su ? null : o.id; disegnaElenco(); } }, mini(o.tipo, o.t, corso ? 'corso' : fatta(o) ? 'finito' : 'lista'), el('span', {}, el('b', {}, o.t), el('span', { class: 'dove' }, [sottoTitolo(o), corso && o.v && 'in corso'].filter(Boolean).join(', '))), o.v ? stelle(o.v) : el('span', { class: 'dove' }, corso ? 'in corso' : fatta(o) ? 'da votare' : 'in lista')),
+    su && el('div', { class: 'dentro' }, fatta(o) && vota(o, 'voto ' + o.id),
+      el('div', { class: 'passi' }, corso ? el('button', { onclick: () => vai('continua') }, 'Apri in Continua')
+        : el('button', { class: 'primo', 'data-f': 'corso ' + o.id, onclick: () => { scelto = null; fatto(`${o.t}: ora è in Continua`, [rimetti(o)]); } }, fatta(o) ? `${TESTO[o.tipo][0]}: metti in corso` : 'Metti in corso'), cestino(o))));
+}
+const righe = (l) => el('ul', {}, l.map(rigaOpera));
+
+function gruppo({ nome, det, opere: l, altri }) { // le righe si creano solo aprendo il gruppo
+  const id = `${filtro} ${raggruppo} ${nome}`, corpo = el('div', { class: 'corpo' }), riempi = () => corpo.replaceChildren(righe(l), ...(altri.length ? [el('p', { class: 'dove ancora' }, 'Ti mancano ancora'), righe(altri)] : []));
+  if (gruppiAperti.has(id)) riempi();
+  return el('details', { class: 'gruppo', open: gruppiAperti.has(id), ontoggle: (e) => { if (!e.target.open) gruppiAperti.delete(id); else if (!gruppiAperti.has(id)) { gruppiAperti.add(id); riempi(); } } },
+    el('summary', { 'data-f': 'gruppo ' + id }, astro(), el('b', {}, nome), el('span', { class: 'dove' }, det)), corpo);
+}
+
+function daVotare(mie) {
+  const o = prossimoDaVotare(mie, salti); if (!o) return null;
+  const pari = mie.filter((x) => x.tipo === o.tipo && fatta(x)), v = pari.filter((x) => x.v).length, n = mie.filter((x) => fatta(x) && !x.v).length;
+  return el('section', { class: 'votare', style: `--c:var(--${o.tipo})` }, el('div', { class: 'riga' }, figura(o.tipo, { N: 24, a: v ? Math.max(1.2, v / pari.length * 24) : 0 }, 84, 'votare ' + o.tipo), el('div', { class: 'lato' }, el('p', { class: 'dove' }, `${n} da votare`), el('h3', {}, o.t), el('p', { class: 'dove' }, sottoTitolo(o)))),
+    vota(o, 'votare'), n > 1 && el('button', { class: 'salta', 'data-f': 'salta', onclick: () => { salti++; disegnaElenco(); } }, 'Salta'));
+}
+
+function apriInElenco(o) { filtro = o.tipo; cerca = $('#cerca').value = o.t; scelto = o.id; vai('opere'); }
+
+function disegnaElenco() { conFuoco(() => {
+  const tutte = opere(), mie = tutte.filter((o) => filtro === 'tutto' || o.tipo === filtro);
+  const filtra = (k) => { filtro = k === filtro ? 'tutto' : k; salti = 0; scelto = null; if (!['Saghe', 'Voto', 'Genere'].includes(raggruppo)) raggruppo = quarta(filtro); disegnaElenco(); };
+  $('#e-tipi').replaceChildren(...scelta(filtro, finitiDi, filtra));
+  const testo = cerca.trim();
+  $('#e-viste').hidden = !!testo;
+  if (testo) {
+    const { finiti, altri } = cercaOpere(tutte, testo, filtro);
+    return $('#e-corpo').replaceChildren(...(finiti.length ? [el('h2', {}, `Già finiti: ${finiti.length}`), righe(finiti)] : []), ...(altri.length ? [el('h2', {}, `In lista o in corso: ${altri.length}`), righe(altri)] : []),
+      ...(finiti.length || altri.length ? [] : [el('div', { class: 'niente' }, el('p', {}, `Nessun titolo con «${testo}»${filtro === 'tutto' ? '' : ` in ${NOME[filtro]}`}.`), el('button', { onclick: () => { vai('nuovo'); if (filtro !== 'tutto') scegliTipo(filtro, testo); } }, 'Aggiungilo in Nuovo'))]));
+  }
+  $('#e-viste').replaceChildren(...['Saghe', 'Voto', 'Genere', quarta(filtro)].map((x) => el('button', { ...premuto(x === raggruppo), 'data-f': 'vista ' + x, onclick: () => { raggruppo = x; disegnaElenco(); } }, x)));
+  const g = raggruppa(tutte, raggruppo, filtro).map(gruppo), votare = daVotare(mie);
+  $('#e-corpo').replaceChildren(...(votare ? [votare] : []), ...(g.length ? g : [el('p', { class: 'niente' }, `Qui compaiono i titoli finiti. Per ora nessuno${filtro === 'tutto' ? '' : ` in ${NOME[filtro]}`}.`)]));
+}); }
+$('#cerca').oninput = () => { cerca = $('#cerca').value; scelto = null; disegnaElenco(); };

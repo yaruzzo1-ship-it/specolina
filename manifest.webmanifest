@@ -1,0 +1,14 @@
+{
+  "name": "Specolina",
+  "short_name": "Specolina",
+  "lang": "it",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#10173a",
+  "theme_color": "#10173a",
+  "icons": [
+    { "src": "icon-192-v1.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512-v1.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

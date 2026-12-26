@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://script.google.com https://script.googleusercontent.com">
+<meta name="theme-color" content="#10173a">
+<meta name="referrer" content="no-referrer">
+<title>Specolina</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192-v1.png">
+<link rel="apple-touch-icon" href="icon-192-v1.png">
+<link rel="stylesheet" href="stile.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="st" viewBox="0 0 24 24"><path d="M12 2.2l2.9 6.2 6.8.8-5 4.7 1.3 6.7L12 17.3l-6 3.3 1.3-6.7-5-4.7 6.8-.8z"/></symbol><symbol id="bin" viewBox="0 0 24 24"><path d="M4.5 9.5h15M6.2 9.5l1 11h9.6l1-11M10 13l.4 4.5M14 13l-.4 4.5"/><path class="p" d="M12 .8l1.1 2.5 2.7.3-2 1.8.6 2.7L12 6.7 9.6 8.1l.6-2.7-2-1.8 2.7-.3z"/></symbol><symbol id="can" viewBox="0 0 24 24"><path d="M6 17.2L4.2 14 15 7.6l1.9 3.2zM14.2 5.9l3.6 6.2 2.4-1.4-3.6-6.2zM11 14.6L8.6 21M12 14l3.2 7"/></symbol></svg>
+<div id="cielo" aria-hidden="true"><div id="volta"><svg id="sparse"></svg></div><i id="cadente"></i></div>
+<div class="cima">
+  <button id="apri-impostazioni" aria-label="Impostazioni"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/></svg></button>
+  <p id="errore" role="alert" hidden><span></span><button>Chiudi</button></p>
+  <p id="coda" role="status" hidden></p>
+</div>
+<section class="schermo" id="nuovo">
+  <h1>Nuovo</h1>
+  <div id="n-dubbi"></div>
+  <div class="tipi" id="n-tipi" role="group" aria-label="Tipo"></div>
+  <div class="fila" id="n-fum" role="group" aria-label="Manga o fumetti" hidden></div>
+  <p class="tenue" id="n-invito">Tocca un tipo: segni un titolo, lo metti in lista o scegli da quelli che ti aspettano.</p>
+  <div class="riga" id="n-testa" hidden><div id="n-fig"></div><div class="lato"><label for="titolo">Aggiungi o cerca un titolo</label><div class="scruta"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#can"/></svg><input id="titolo" autocomplete="off" maxlength="200"></div></div></div>
+  <div id="n-sugg"></div>
+  <div id="n-resto"></div>
+  <div id="n-lista"></div>
+</section>
+<main class="schermo attivo" id="continua">
+  <h1>Continua</h1><p class="tenue" id="quante"></p>
+  <div class="tipi" id="c-tipi" role="group" aria-label="Mostra solo un tipo"></div>
+  <div id="in-corso"></div>
+  <button id="comincia"></button>
+</main>
+<section class="schermo" id="opere">
+  <h1>Elenco</h1><p class="tenue">Tocca un titolo per votarlo o rimetterlo in corso.</p>
+  <div class="scruta"><svg viewBox="0 0 24 24" aria-hidden="true"><use href="#can"/></svg><input id="cerca" type="search" autocomplete="off" aria-label="Cerca in Elenco" placeholder="Titolo, autore, genere, anno, console"></div>
+  <div class="tipi" id="e-tipi" role="group" aria-label="Tipo"></div>
+  <div class="fila viste" id="e-viste" role="group" aria-label="Raggruppa per"></div>
+  <div id="e-corpo"></div>
+</section>
+<section class="schermo" id="grafici">
+  <h1>Grafici</h1>
+  <div class="tipi" id="sezioni" role="group" aria-label="Tipo"></div>
+  <div id="quadro"></div>
+</section>
+<section class="schermo" id="impostazioni">
+  <h1>Impostazioni</h1>
+  <form class="modulo" id="i-modulo">
+    <label>Indirizzo dello script<input id="i-url" type="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec"></label>
+    <label>Chiave<input id="i-chiave" type="password" autocomplete="off"></label>
+    <button class="primo">Salva e prova</button>
+    <p class="tenue" id="i-esito" role="status"></p>
+  </form>
+  <dl class="dati" id="i-dati"></dl>
+  <div id="i-giro"></div>
+  <p class="fonte">I dati di film e serie vengono da <a href="https://www.themoviedb.org" target="_blank" rel="noopener">TMDB</a>. This product uses the TMDB API but is not endorsed or certified by TMDB.</p>
+  <p class="fonte">Anime e manga: <a href="https://anilist.co" target="_blank" rel="noopener">AniList</a>. Libri e fumetti: <a href="https://books.google.com" target="_blank" rel="noopener">Google Books</a>. Videogiochi: <a href="https://rawg.io" target="_blank" rel="noopener">RAWG</a>.</p>
+  <p class="fonte" id="i-demo"><a href="?demo">Prova l’app con dati inventati</a></p>
+</section>
+<nav aria-label="Schermate"><div id="colle" aria-hidden="true"><canvas id="collina"></canvas><svg id="osservatorio" viewBox="0 0 460 150"></svg></div><div class="tasti">
+  <button data-s="nuovo" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M3 12h18"/></svg>Nuovo</button>
+  <button data-s="continua" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 18l6-10 5 6 5-9"/><circle class="p" cx="4" cy="18" r="2.4"/><circle class="p" cx="10" cy="8" r="2.4"/><circle class="p" cx="15" cy="14" r="2.4"/><circle class="p" cx="20" cy="5" r="2.4"/></svg>Continua</button>
+  <button data-s="opere" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7"/><path d="M15.8 15.8L21 21"/><circle class="p" cx="10.5" cy="10.5" r="2.2"/></svg>Elenco</button>
+  <button data-s="grafici" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h11M3 12h16M3 18h7"/><circle class="p" cx="16" cy="6" r="2.4"/><circle class="p" cx="20" cy="12" r="2.4"/><circle class="p" cx="11" cy="18" r="2.4"/></svg>Grafici</button>
+</div></nav>
+<button id="ultimo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4L3.5 8.5 8 13M4 8.5h9.5a6 6 0 0 1 0 12H8"/><circle class="p" cx="19.4" cy="14.5" r="2.2"/></svg>Annulla ultimo</button>
+<div id="detto" role="status" hidden><span></span><button>Annulla</button></div>
+<dialog id="buco" aria-labelledby="b-titolo" aria-describedby="b-testo">
+  <div class="gorgo" aria-hidden="true"><i></i><div id="b-figura"></div></div>
+  <h3 id="b-titolo"></h3><p id="b-testo" class="tenue"></p>
+  <div class="crateri"><button id="b-no" autofocus>Tienilo</button><button id="b-si">Butta via</button></div>
+</dialog>
+<script src="effetti.js"></script>
+<script src="saghe.js"></script>
+<script src="logic.js"></script>
+<script src="statistiche.js"></script>
+<script src="forme.js"></script>
+<script src="figure.js"></script>
+<script src="cielo.js"></script>
+<script src="osservatorio.js"></script>
+<script src="demo.js"></script>
+<script src="api.js"></script>
+<script src="giochi.js"></script>
+<script src="continua.js"></script>
+<script src="nuovo.js"></script>
+<script src="elenco.js"></script>
+<script src="grafici.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
