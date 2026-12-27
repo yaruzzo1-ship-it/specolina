@@ -47,7 +47,7 @@ function consigli(opere, tipo) {
   return mie.filter(inLista).map((o) => { const p = perche(o); return { o, punti: p.reduce((s, x) => s + x[0], 0) + (o.s === 'l' ? .5 : 0), perche: p[0]?.[1] || '' }; }).sort((a, b) => b.punti - a.punti);
 }
 
-// I primi tre, senza ripetere lo stesso motivo (la priorità sì: l'ha scritta Yari).
+// I primi tre, senza ripetere lo stesso motivo (la priorità sì: è scritta a mano).
 const primiTre = (c) => c.reduce((s, x) => (s.length < 3 && (x.o.pr || !s.some((y) => y.perche === x.perche)) ? [...s, x] : s), []);
 
 if (typeof module !== 'undefined') module.exports = { semplice, fatta, inLista, media, n1, autori, TESTO, saghe, consigli, primiTre };

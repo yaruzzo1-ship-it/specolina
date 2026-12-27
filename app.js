@@ -1,5 +1,5 @@
 // Avvio, navigazione, «Annulla» e impostazioni.
-const VERSIONE = 'v9';
+const VERSIONE = 'v10';
 const DISEGNA = { nuovo: () => disegnaNuovo(), continua: disegnaContinua, opere: disegnaElenco, grafici: disegnaGrafici, impostazioni: disegnaImpostazioni };
 let schermo = 'continua';
 
@@ -8,22 +8,22 @@ function vai(s) {
   document.querySelectorAll('nav button').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.s === s)));
   document.querySelectorAll('.schermo').forEach((x) => x.classList.toggle('attivo', x.id === s));
   if (s === 'continua') { posto = []; aperta = chiude = solo = conNote = null; tappa = 'corso'; } // rientrando si vede tutto, e le righe toccate da poco salgono in cima
-  guarda(s); DISEGNA[s](); scrollTo(0, 0);
+  guarda(s); DISEGNA[s](); disegnaUltimi(); scrollTo(0, 0);
 }
 
-// dallaRete: dati appena arrivati. Non si tocca ciò che Yari sta scrivendo.
+// dallaRete: dati appena arrivati. Non si tocca ciò che si sta scrivendo.
 function ridisegna(dallaRete) {
-  disegnaCielo();
+  disegnaCielo(); disegnaUltimi();
   if (dallaRete && ((schermo === 'continua' && (aperta || chiude || $('.scrivi'))) || (schermo === 'nuovo' && (nuovo.titolo || $('#n-resto').childElementCount)) || schermo === 'impostazioni')) return;
   DISEGNA[schermo]();
 }
 
 // Un gesto: si vede subito, per 5 secondi si può annullare, poi parte. stella: accende il titolo nel cielo.
 let tempo, mostrato = null; // mostrato: il gesto che l'avviso propone di annullare
-function avvisa(testo, annullabile, durata = ATTESA) {
+function avvisa(testo, annullabile) {
   mostrato = annullabile ? storia.at(-1).ids[0] : null;
-  $('#detto span').textContent = testo; $('#detto button').hidden = !annullabile; $('#detto').hidden = false; $('#ultimo').hidden = true; passa($('#detto'));
-  clearTimeout(tempo); tempo = setTimeout(zitto, durata);
+  $('#detto span').textContent = testo; $('#detto button').hidden = !annullabile; $('#detto').hidden = false; passa($('#detto'));
+  clearTimeout(tempo); tempo = setTimeout(zitto, ATTESA);
 }
 // Una cometa attraversa il riquadro da destra e si lascia dietro la scritta, che rimane. Il riquadro ha dentro la cometa (svg) e poi il resto.
 function passa(c) {
@@ -32,33 +32,45 @@ function passa(c) {
   c.firstElementChild.animate([{ transform: `translateX(${c.offsetWidth}px)`, opacity: 0 }, { opacity: 1, offset: .15 }, { transform: 'none' }], come);
   c.lastElementChild.animate([{ clipPath: 'inset(-4px -4px -4px 100%)' }, { clipPath: 'inset(-4px)' }], come);
 }
-function zitto() { clearTimeout(tempo); $('#detto').hidden = true; mostraUltimo(); }
-// Poi la cometa si rimpicciolisce accanto all'osservatorio e resta lì, col titolo che «Annulla» riporterebbe com'era.
-function mostraUltimo() {
-  const c = $('#ultimo'), g = storia.at(-1), era = c.hidden; c.hidden = !g || !$('#detto').hidden; if (c.hidden) return;
-  const titolo = g.prima.find((x) => x.o)?.o.t || g.testo.slice(0, g.testo.lastIndexOf(': '));
-  c.querySelector('i').textContent = titolo; c.setAttribute('aria-label', `Annulla ultimo: ${g.testo}`);
-  if (era && !calmo) { // vola solo il disegno: sopra i tasti non deve rubare un tocco
-    c.querySelector('span').animate([{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], 600);
-    c.querySelector('svg').animate([{ transform: 'translate(14px, -92px) scale(1.5)' }, { transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.2,.7,.3,1)' });
-  }
+function zitto() { clearTimeout(tempo); $('#detto').hidden = true; }
+// In fondo a Nuovo, Continua ed Elenco: gli ultimi dieci gesti, e «Annulla ultimo» per tornare indietro anche dopo i 5 secondi.
+function disegnaUltimi() { conFuoco(() => {
+  const u = $('#ultimi'), dove = $('#' + schermo); u.hidden = !storia.length || !['nuovo', 'continua', 'opere'].includes(schermo);
+  if (u.hidden) return;
+  if (u.parentElement !== dove) dove.append(u);
+  u.querySelector('ul').replaceChildren(...ultimiInseriti(storia, coda.tutte().map((op) => op.id), giornoLocale(new Date())).map((x, i) => {
+    const o = opere().find((y) => y.id === x.riga), dentro = [el('span', {}, el('b', {}, x.titolo), el('span', { class: 'dove' }, x.cosa + (x.attesa ? ' · in attesa' : ''))), el('span', { class: 'dove' }, x.quando)];
+    return el('li', {}, o ? el('button', { class: 'tocca', 'data-f': `ultimo ${i}`, onclick: () => vaiA(o) }, ...dentro) : el('div', { class: 'tocca' }, ...dentro)); // buttato via: non c'è più niente da aprire
+  }));
+}); }
+function vaiA(o) {
+  if (o.s === 'c') { vai('continua'); apri(o, 'scheda'); [...document.querySelectorAll('#in-corso [data-f]')].find((b) => b.dataset.f.includes(o.id))?.scrollIntoView({ block: 'center' }); }
+  else if (fatta(o)) apriInElenco(o);
+  else { vai('nuovo'); scegliTipo(o.tipo, '', o.fum); usa(o.t, { anno: o.a }); }
 }
 function fatto(testo, ops, stella) {
   segna(testo, ops); avvisa(testo, true);
   const op = ops.at(-1), id = op.riga || op.id;
   disegnaCielo(stella && (opere().find((o) => o.id === id) || opere().find((o) => o.t === op.titolo))?.id);
-  DISEGNA[schermo]();
+  DISEGNA[schermo](); disegnaUltimi();
 }
-$('#detto button').onclick = () => { if (!mostrato || !storia.at(-1)?.ids.includes(mostrato)) return zitto(); const g = annullaUltimo(); aperta = chiude = scelto = null; if (schermo === 'nuovo') riparti(); ridisegna(); avvisa(`Annullato. ${g.testo}`); };
-// La cometa resta anche dopo i 5 secondi: prima dice che cosa sta per annullare.
-$('#ultimo').onclick = () => { if (!storia.length) return zitto(); avvisa(storia.at(-1).testo, true, 12000); $('#detto button').focus(); };
+function tornaIndietro() { const g = annullaUltimo(); aperta = chiude = scelto = null; if (schermo === 'nuovo') riparti(); ridisegna(); avvisa(`Annullato. ${g.testo}`); }
+$('#detto button').onclick = () => (mostrato && storia.at(-1)?.ids.includes(mostrato) ? tornaIndietro() : zitto());
+// Dopo i 5 secondi si chiede conferma, dicendo che cosa si annulla. Mentre si legge la domanda l'ultimo gesto può cambiare: si annulla solo quello mostrato.
+$('#indietro').onclick = () => {
+  const [x] = ultimiInseriti(storia, [], giornoLocale(new Date())), quale = storia.at(-1).ids[0];
+  $('#t-titolo').textContent = `Annulli «${x.titolo}»?`; $('#t-testo').textContent = `${x.cosa}${x.quando && `, ${x.quando}`}. Torna com’era prima, anche su Notion.`;
+  $('#t-si').onclick = () => { $('#torna').close(); if (storia.at(-1)?.ids.includes(quale)) tornaIndietro(); };
+  $('#torna').showModal();
+};
+$('#t-no').onclick = () => $('#torna').close();
 
 // Il cestino: un buco nero che chiede conferma e poi inghiotte il titolo.
 const cestino = (o, testo = 'Butta via') => el('button', { type: 'button', class: 'cestino', 'data-f': 'cestino ' + o.id, 'aria-label': `${o.t}: togli per sempre`, onclick: () => chiediButta(o) }, sv('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, sv('use', { href: '#bin' })), testo);
 function chiediButta(o) {
   const n = o.tipo === 'giochi' ? o.note.length : 0, b = $('#buco');
   $('#b-titolo').textContent = `Butti via «${o.t}»?`;
-  $('#b-testo').textContent = `Sparisce da Specolina e va nel cestino di Notion.${n ? ` ${n === 1 ? 'La sua nota resta' : `Le sue ${n} note restano`} su Notion.` : ''} Se ci ripensi, tocca la cometa «Annulla».`;
+  $('#b-testo').textContent = `Sparisce da Specolina e va nel cestino di Notion.${n ? ` ${n === 1 ? 'La sua nota resta' : `Le sue ${n} note restano`} su Notion.` : ''} Se ci ripensi, tocca «Annulla ultimo» in fondo alla pagina.`;
   const s = mini(o.tipo, o.t, fatta(o) ? 'finito' : 'corso'); $('#b-figura').replaceChildren(s);
   $('#b-si').onclick = async () => {
     if ($('#b-si').disabled) return;

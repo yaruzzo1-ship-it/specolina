@@ -58,7 +58,7 @@ function effetto(o, op, stagioni) {
     if (finita) { campi.gia = true; if (visteDi(o)) campi.viste = visteDi(o); }
     if (!o.inizio) campi.inizio = op.giorno;
     if (p) {
-      const uguale = (p.st ?? null) === o.st && p.u === o.u;
+      const uguale = (p.st ?? null) === o.st && (!o.u || p.u === o.u); // un totale scritto a mano senza unità resta
       Object.assign(campi, { n: p.a, u: p.u, st: p.st ?? null, tot: p.tot ?? diStagione(p.st) ?? (uguale ? o.tot : null) });
     }
     return riga(finita ? 'Rimesso in corso' : 'Iniziato', null, campi.n ?? o.n);
@@ -101,7 +101,7 @@ function effetto(o, op, stagioni) {
     const finita = o.v > 0 || o.gia;
     campi.s = finita ? 'f' : 'l';
     if (finita) campi.gia = false;
-    if (finita && o.viste && o.st > o.viste) { // una stagione nuova lasciata a metà resta da vedere: si torna all'ultima vista
+    if (finita && o.viste && o.st && o.st !== o.viste) { // una stagione nuova, o una rivista, lasciata a metà: si torna all'ultima vista
       Object.assign(campi, { st: o.viste, tot: uscite(o)[o.viste - 1] || null }); if (campi.tot) campi.n = campi.tot;
     } else if (finita && o.tot !== null) campi.n = Math.max(o.n || 0, o.tot); // altrimenti Notion mostra arretrati su una riga finita
     return riga('Messo da parte', null, o.n);

@@ -4,16 +4,13 @@ const gruppiAperti = new Set();
 
 const vota = (o, dove) => el('div', { class: 'vota', role: 'group', 'aria-label': `Voto a ${o.t}` }, [1, 2, 3, 4, 5].map((i) => el('button', { ...premuto(o.v === i), 'data-f': `${dove} ${i}`, 'aria-label': quanteStelle(i), onclick: () => fatto(`${o.t}: ${quanteStelle(i)}`, [{ azione: 'voto', riga: o.id, voto: i }]) }, stellina(i <= o.v))));
 
-// Rivedere o rileggere riparte dall'inizio; un titolo messo da parte riparte dal suo segno.
-const rimetti = (o) => { const u = CONTA[o.tipo]?.[0]; return { azione: 'corso', riga: o.id, ...(u && (fatta(o) || !o.n) && { punto: { st: u === 'episodi' ? 1 : null, a: 0, u: o.u || u, tot: u === 'episodi' ? null : o.tot } }) }; };
-
 function rigaOpera(o) {
   const su = scelto === o.id, corso = o.s === 'c';
   return el('li', { class: 'opera', style: `--c:var(--${o.tipo})` },
     el('button', { class: 'tocca', 'aria-expanded': String(su), 'data-f': 'riga ' + o.id, onclick: () => { scelto = su ? null : o.id; disegnaElenco(); } }, mini(o.tipo, o.t, corso ? 'corso' : fatta(o) ? 'finito' : 'lista'), el('span', {}, el('b', {}, o.t), el('span', { class: 'dove' }, [sottoTitolo(o), corso && o.v && 'in corso'].filter(Boolean).join(', '))), o.v ? stelle(o.v) : el('span', { class: 'dove' }, corso ? 'in corso' : fatta(o) ? 'da votare' : 'in lista')),
     su && el('div', { class: 'dentro' }, fatta(o) && vota(o, 'voto ' + o.id), !!stagioni(o).frasi.length && el('div', { class: 'capitoli' }, filaStagioni(o, 120), el('div', {}, frasiStagioni(o))), novita([o]).length > 0 && tastoNuova(o),
       el('div', { class: 'passi' }, corso ? el('button', { onclick: () => vai('continua') }, 'Apri in Continua')
-        : el('button', { class: 'primo', 'data-f': 'corso ' + o.id, onclick: () => { scelto = null; fatto(`${o.t}: ora è in Continua`, [rimetti(o)]); } }, fatta(o) ? `${TESTO[o.tipo][0]}: metti in corso` : 'Metti in corso'), cestino(o))));
+        : el('button', { class: 'primo', 'data-f': 'corso ' + o.id, onclick: () => { scelto = null; if (chiedeDove(o)) return chiediDove(o); fatto(`${o.t}: ora è in Continua`, [rimetti(o)]); } }, fatta(o) ? `${TESTO[o.tipo][0]}: metti in corso` : 'Metti in corso'), cestino(o))));
 }
 const tastoNuova = (o) => { const op = comincia(o); return el('button', { class: 'primo', 'data-f': 'nuova ' + o.id, onclick: () => { scelto = null; fatto(`${o.t}: stagione ${op.punto.st}, ora è in Continua`, [op]); } }, `Comincia stagione ${op.punto.st}`); };
 // Le serie finite che hanno una stagione nuova stanno in cima: è la cosa che altrimenti non si scoprirebbe.

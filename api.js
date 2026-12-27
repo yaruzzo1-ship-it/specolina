@@ -8,7 +8,7 @@ let stato = inDemo ? statoDemo() : carica('stato', { opere: [], mesi: {}, dubbi:
 const coda = new Coda(inDemo ? [] : carica('coda', []));
 const salvaCoda = () => { if (!inDemo) conserva('coda', coda); };
 const salvaStato = () => { if (!inDemo) conserva('stato', stato); };
-let storia = inDemo ? [] : carica('storia', []); // gli ultimi gesti, per «Annulla ultimo»: { testo, ids, prima }
+let storia = inDemo ? [] : carica('storia', []); // gli ultimi gesti, per «Annulla ultimo»: { testo, ids, prima, giorno }
 const salvaStoria = () => { if (!inDemo) conserva('storia', storia); };
 const righeNuove = {}; // id Notion dei titoli e delle note appena aggiunti, per chi ha ancora in mano l'id provvisorio
 
@@ -35,7 +35,7 @@ async function api(azione, corpo = {}, uscendo = false) {
   const r = await fetch(url, { method: 'POST', body: JSON.stringify({ chiave, azione, ...corpo }), keepalive: uscendo, signal: AbortSignal.timeout(30000) }); // niente intestazioni: Apps Script non fa il preflight
   return r.json();
 }
-const spiega = (r) => (r.errore === 'chiave' ? 'Chiave errata: controlla le impostazioni.' : `Lo script segnala un errore: ${String(r.errore).slice(0, 160)}`);
+const spiega = (r) => (r.errore === 'chiave' ? 'Chiave errata: controlla le impostazioni.' : / non risponde/.test(r.errore) ? `${String(r.errore).slice(0, 160)}.` : `Lo script segnala un errore: ${String(r.errore).slice(0, 160)}.`);
 
 function accoda(ops) {
   const giorno = giornoLocale(new Date());
@@ -47,7 +47,7 @@ function accoda(ops) {
 }
 function segna(testo, ops) {
   const era = opere(), ids = accoda(ops);
-  storia = [...storia, { testo, ids, prima: cambiate(era, opere()) }].slice(-10); salvaStoria();
+  storia = [...storia, { testo, ids, prima: cambiate(era, opere()), giorno: giornoLocale(new Date()) }].slice(-10); salvaStoria();
 }
 // Ciò che non è ancora partito si toglie dalla coda; il resto lo rimette a posto lo script.
 function annullaUltimo() {
@@ -70,12 +70,11 @@ async function invia(uscendo) {
   Object.assign(righeNuove, nuove);
   const no = r.scartate.map((s) => s.id);
   storia = storia.map((g) => ({ ...g, ids: g.ids.filter((id) => !no.includes(id)), prima: rinomina(g.prima, nuove) })).filter((g) => g.ids.length); salvaStoria();
-  mostraUltimo();
   // Finché non si rilegge Notion, le azioni salvate restano applicate alla copia: niente numeri che tornano indietro.
   stato.opere = applica(stato.opere, salvate).map((o) => ({ ...o, id: nuove[o.id] || o.id, note: (o.note || []).map((n) => ({ ...n, id: nuove[n.id] || n.id })) }));
   coda.inviate([...r.salvate, ...r.scartate.map((s) => s.id)], nuove);
   stato.dubbi = (stato.dubbi || []).filter((d) => !salvate.some((op) => op.azione === 'conferma' && op.riga === d.riga));
-  viste = null; salvaCoda(); salvaStato();
+  viste = null; salvaCoda(); salvaStato(); disegnaUltimi();
   if (r.scartate.length) mostraErrore(r.scartate.map((s) => { const op = ops.find((x) => x.id === s.id); return `${op.azione === 'annulla' ? 'Non annullato' : 'Non salvato'}: «${op.titolo || titoli[op.riga] || 'titolo sconosciuto'}», ${s.errore}.`; }).join(' '), true);
   if (r.errore) { mostraErrore(spiega(r)); return null; }
   return r.salvate.length + r.scartate.length > 0 || null;

@@ -9,12 +9,12 @@ const FONTI = { film: ['TMDB', 'https://www.themoviedb.org'], serie: ['TMDB', 'h
 let web = {};
 async function paginaWeb(testo, pagina) {
   const { tipo, fum } = nuovo;
-  try { const r = await api('cerca', { tipo, fum, testo, pagina }); return { ok: r.ok, pagina, risultati: r.risultati || [], altri: !!r.altri }; } catch { return { ok: false, pagina }; }
+  try { const r = await api('cerca', { tipo, fum, testo, pagina }); return { ok: r.ok, pagina, risultati: r.risultati || [], altri: !!r.altri, errore: r.ok ? '' : spiega(r) }; } catch { return { ok: false, pagina, errore: 'Lo script non risponde, o manca la rete.' }; }
 }
 const ricerca = new Ricerca((testo) => paginaWeb(testo, 1), arrivaWeb);
 function cercaWeb(testo) { web = { testo: testo.trim(), stato: 'cerca', pagina: 0, altri: false, voci: [], aperto: false }; ricerca.scrivi(testo); }
 function arrivaWeb(r) {
-  if (!r.ok) { web.stato = 'guasto'; return disegnaFondo(); }
+  if (!r.ok) { Object.assign(web, { stato: 'guasto', errore: r.errore }); return disegnaFondo(); }
   const nuove = unisci(web.voci, r.risultati);
   Object.assign(web, { stato: 'pronto', pagina: r.pagina, altri: r.altri }); web.voci.push(...nuove);
   mettiWeb(nuove); disegnaFondo();
@@ -43,6 +43,8 @@ function usa(titolo, c = {}) {
   cercaWeb('');
   Object.assign(nuovo, { titolo: o ? o.t : titolo, codice: c.codice || '', anno: c.anno || null, ...(o && { piattaforma: '' }) }); $('#titolo').value = nuovo.titolo; disegnaNuovo(); scrollTo(0, 0);
 }
+// Da Elenco: lo stesso modulo, già su «In corso».
+function chiediDove(o) { vai('nuovo'); scegliTipo(o.tipo, '', o.fum); usa(o.t, { anno: o.a }); nuovo.stato = 'corso'; disegnaNuovo(); }
 function inListaSubito(titolo, c = {}) {
   const id = crypto.randomUUID(); fresche.add(titolo);
   const op = { ...opNuovo({ ...nuovo, titolo, codice: c.codice, anno: c.anno, piattaforma: '', stato: 'lista' }, ''), id };
@@ -66,7 +68,7 @@ function modulo() {
   const s = nuovo, o = mia(s.titolo, s.anno), passo = (nome, ...dentro) => el('div', { class: 'passo' }, el('b', {}, nome), ...dentro);
   const scelte = [!o && ['lista', FARE[s.tipo]], ['corso', 'In corso'], ['finito', 'Finito']].filter(Boolean), sbaglio = el('p', { class: 'sbaglio', role: 'alert' }), r = [];
   r.push(passo(o ? 'È nella tua lista. A che punto sei?' : 'Com’è messo?', el('div', { class: 'fila' }, scelte.map(([k, nome]) => el('button', { ...premuto(s.stato === k), 'data-f': 'stato ' + k, onclick: () => { s.stato = k; disegnaNuovo(); } }, nome)))));
-  const chiede = s.stato === 'corso' && s.tipo in CONTA && !o?.n, punto = chiede && campiPunto({ tipo: s.tipo, u: CONTA[s.tipo][0], n: 0, st: 1, tot: null });
+  const chiede = s.stato === 'corso' && s.tipo in CONTA && !o?.n, punto = chiede && campiPunto(partenza(s.tipo, o));
   if (chiede) r.push(passo('A che punto sei?', el('div', { class: 'campi' }, punto.nodi)));
   const console_ = (nome) => el('label', { class: 'passo' }, el('b', {}, nome), scegliVoce(s, 'piattaforma', PIATTAFORME, 'Scegli'));
   if (s.tipo === 'giochi' && !o && (s.stato === 'corso' || s.stato === 'finito')) {
@@ -79,7 +81,7 @@ function modulo() {
   $('#n-resto').append(...r);
 }
 
-// I titoli che il giro di ogni ora non sa riconoscere da solo: decide Yari.
+// I titoli che il giro di ogni ora non sa riconoscere da solo: decide chi usa l'app.
 let dubbiAperti = false;
 function disegnaDubbi() {
   const attesa = new Set(coda.tutte().filter((op) => op.azione === 'conferma').map((op) => op.riga)), l = (stato.dubbi || []).filter((d) => !attesa.has(d.riga) && opere().some((o) => o.id === d.riga));
@@ -130,7 +132,7 @@ function disegnaFondo() {
   menu.querySelector('summary b').textContent = !resto ? 'Cerca ancora' : web.altri ? `Altri ${resto} e oltre` : resto === 1 ? 'Un altro' : `Altri ${resto}`;
   if (menu.hidden) menu.after(f); else menu.append(f); // a menu chiuso non si carica niente
   f.replaceChildren(...(web.stato === 'cerca' ? [el('p', { class: 'cerco' }, astro(), astro(), astro(), web.pagina ? 'Cerco altri titoli' : 'Cerco nel catalogo')]
-    : web.stato === 'guasto' ? [el('p', { class: 'tenue' }, 'Il catalogo non risponde. Il titolo si può aggiungere lo stesso.'), altro('Riprova')]
+    : web.stato === 'guasto' ? [el('p', { class: 'tenue' }, `${web.errore} Il titolo si può aggiungere lo stesso.`), altro('Riprova')]
       : web.altri ? [altro('Mostra altri')] : [el('p', { class: 'tenue' }, trovati ? 'Il catalogo finisce qui.' : web.voci.length ? 'Nel catalogo c’è solo ciò che hai già.' : 'Nel catalogo non c’è.')]));
   if (web.stato === 'pronto' && web.altri && web.aperto) inFondo.observe(f.firstChild);
 }

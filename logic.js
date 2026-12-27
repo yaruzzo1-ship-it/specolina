@@ -56,6 +56,15 @@ function rinomina(prima, righe) {
   return prima.map(({ id, o }) => ({ id: vero(id), o: o && { ...o, id: vero(o.id), note: (o.note || []).map((n) => ({ ...n, id: vero(n.id) })) } }));
 }
 
+// Gli ultimi gesti come si leggono in «Ultimi inseriti». Il testo di un gesto è «Titolo: cosa»; attesa: non è ancora su Notion.
+function ultimiInseriti(storia, inCoda, oggi) {
+  return storia.map(({ testo, ids, prima, giorno }) => {
+    const t = prima.find((x) => x.o)?.o.t, taglio = t && testo.startsWith(t + ': ') ? t.length : prima.length ? testo.lastIndexOf(': ') : testo.indexOf(': ');
+    return { titolo: testo.slice(0, taglio), cosa: testo.slice(taglio + 2), quando: !giorno ? '' : giorno === oggi ? 'oggi' : `${giorno.slice(8)}/${giorno.slice(5, 7)}`,
+      attesa: ids.some((id) => inCoda.includes(id)), riga: prima[0]?.id || null };
+  }).reverse();
+}
+
 // Un film o un gioco non ha un punto; il resto sì, anche se su Notion manca ancora.
 const conPunto = (o) => o.tipo in CONTA;
 // Il catalogo può aggiungere episodi alla stagione in corso dopo che il totale è finito su Notion.
@@ -159,6 +168,18 @@ function opNuovo(m, oggi) {
   if (m.stato === 'finito') Object.assign(op, { voto: m.voto || 0, fine: dataFine(m, oggi) });
   return op;
 }
+// Da dove parte il modulo «A che punto sei?» per un titolo che può essere già su Notion. Il totale di tutta la serie non è quello di una stagione.
+function partenza(tipo, o) {
+  const u = CONTA[tipo][0];
+  return { tipo, u: o?.u || u, n: 0, st: o?.st || 1, tot: o && (u !== 'episodi' || o.st) ? o.tot : null };
+}
+// Un titolo in lista di cui non si sa il punto: prima si chiede, altrimenti «sono a 40» conterebbe 40 episodi visti oggi.
+const chiedeDove = (o) => conPunto(o) && !fatta(o) && !o.n;
+// Rivedere o rileggere riparte dall'inizio; un titolo messo da parte riparte dal suo segno. Se le stagioni non si sanno, si conta tutta la serie.
+function rimetti(o) {
+  const st = CONTA[o.tipo]?.[0] === 'episodi' && (o.st || uscite(o).length) ? 1 : null;
+  return { azione: 'corso', riga: o.id, ...(conPunto(o) && fatta(o) && { punto: { st, a: 0, u: o.u || CONTA[o.tipo][0], tot: st ? null : o.tot } }) };
+}
 // Un gioco messo in lista può non avere la console: senza, da finito andrebbe sempre fra quelli PC.
 const senzaConsole = (o) => o.tipo === 'giochi' && !o.p;
 function opFinito(o, m, oggi) {
@@ -249,4 +270,4 @@ class Coda {
   toJSON() { return this.voci; }
 }
 
-if (typeof module !== 'undefined') module.exports = { PIATTAFORME, FORMATI, TIPI_NOTA, daGiocare, NOME, CONTA, PAROLE, GRUPPO, giornoLocale, applica, cambiate, rinomina, conPunto, allaFine, prossima, stagioni, novita, comincia, dove, bottone, cercaOpere, quarta, raggruppa, accese, ordina, prossimoDaVotare, opNuovo, opFinito, dataFine, unisci, contengono, Ricerca, ATTESA, Coda };
+if (typeof module !== 'undefined') module.exports = { PIATTAFORME, FORMATI, TIPI_NOTA, daGiocare, NOME, CONTA, PAROLE, GRUPPO, giornoLocale, applica, cambiate, rinomina, conPunto, allaFine, prossima, stagioni, novita, comincia, dove, bottone, cercaOpere, quarta, raggruppa, accese, ordina, prossimoDaVotare, opNuovo, opFinito, partenza, chiedeDove, rimetti, ultimiInseriti, dataFine, unisci, contengono, Ricerca, ATTESA, Coda };
