@@ -159,6 +159,12 @@ function opNuovo(m, oggi) {
   if (m.stato === 'finito') Object.assign(op, { voto: m.voto || 0, fine: dataFine(m, oggi) });
   return op;
 }
+// Un gioco messo in lista può non avere la console: senza, da finito andrebbe sempre fra quelli PC.
+const senzaConsole = (o) => o.tipo === 'giochi' && !o.p;
+function opFinito(o, m, oggi) {
+  if (senzaConsole(o) && !m.piattaforma) throw new Error('Scegli la piattaforma.');
+  return { azione: 'finito', riga: o.id, voto: m.voto, fine: dataFine(m, oggi), ...(senzaConsole(o) && { piattaforma: m.piattaforma }) };
+}
 function dataFine({ giorno, data }, oggi) {
   if (giorno === 'oggi') return oggi;
   if (giorno !== 'altra data') return '';
@@ -243,4 +249,4 @@ class Coda {
   toJSON() { return this.voci; }
 }
 
-if (typeof module !== 'undefined') module.exports = { PIATTAFORME, FORMATI, TIPI_NOTA, daGiocare, NOME, CONTA, PAROLE, GRUPPO, giornoLocale, applica, cambiate, rinomina, conPunto, allaFine, prossima, stagioni, novita, comincia, dove, bottone, cercaOpere, quarta, raggruppa, accese, ordina, prossimoDaVotare, opNuovo, dataFine, unisci, contengono, Ricerca, ATTESA, Coda };
+if (typeof module !== 'undefined') module.exports = { PIATTAFORME, FORMATI, TIPI_NOTA, daGiocare, NOME, CONTA, PAROLE, GRUPPO, giornoLocale, applica, cambiate, rinomina, conPunto, allaFine, prossima, stagioni, novita, comincia, dove, bottone, cercaOpere, quarta, raggruppa, accese, ordina, prossimoDaVotare, opNuovo, opFinito, dataFine, unisci, contengono, Ricerca, ATTESA, Coda };

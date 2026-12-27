@@ -17,11 +17,14 @@ function stessoTitolo(x, y) {
   return varianti(y.t).includes(normale(x.t)) || varianti(x.t).includes(normale(y.t));
 }
 
+// La console come la usa l'app: nome corto, e da che parte sta fra i giochi finiti.
+function consoleDi(p) { return { p: p === 'Steam (PC)' ? 'PC' : p.replace(/^Nintendo /, ''), lato: /Nintendo|Game Boy/.test(p) ? 'Nintendo' : /PC/.test(p) ? 'PC' : 'Altro' }; }
+
 // Il titolo di un'azione «nuovo», prima di dargli lo stato scelto.
 function operaNuova(op) {
-  const gioco = op.tipo === 'giochi', p = op.piattaforma || '';
+  const { p, lato } = consoleDi(op.piattaforma || '');
   return { id: op.id, url: '', mod: '', tipo: op.tipo, fum: !!op.fum && op.tipo === 'manga', t: op.titolo.trim(), a: op.anno || null, r: '', g: [], v: 0, s: 'l', gia: false,
-    u: null, n: null, tot: null, st: null, ongoing: false, stag: [], esce: null, fase: '', viste: null, p: p === 'Steam (PC)' ? 'PC' : p.replace(/^Nintendo /, ''), lato: !gioco ? '' : /Nintendo|Game Boy/.test(p) ? 'Nintendo' : /PC/.test(p) ? 'PC' : 'Altro', pr: null, inizio: '', fine: '', note: [] };
+    u: null, n: null, tot: null, st: null, ongoing: false, stag: [], esce: null, fase: '', viste: null, p, lato: op.tipo === 'giochi' ? lato : '', pr: null, inizio: '', fine: '', note: [] };
 }
 
 // Gli episodi delle stagioni uscite. I dati salvati da una versione vecchia dell'app non li hanno.
@@ -86,6 +89,7 @@ function effetto(o, op, stagioni) {
     campi.gia = false;
     if (op.voto) campi.v = op.voto;
     if (op.fine) campi.fine = op.fine;
+    if (op.piattaforma && o.tipo === 'giochi' && !o.p) Object.assign(campi, consoleDi(op.piattaforma));
     if (o.st || uscite(o).length) campi.viste = Math.max(o.viste || 0, o.st || uscite(o).length);
     if (o.tot !== null) campi.n = Math.max(o.n || 0, o.tot);
     // Un titolo mai iniziato e segnato finito può essere di anni fa: i suoi episodi non contano in questo mese.
@@ -105,4 +109,4 @@ function effetto(o, op, stagioni) {
   return niente;
 }
 
-if (typeof module !== 'undefined') module.exports = { uscite, visteDi, normale, varianti, stessoTitolo, operaNuova, effetto };
+if (typeof module !== 'undefined') module.exports = { uscite, visteDi, normale, varianti, stessoTitolo, consoleDi, operaNuova, effetto };

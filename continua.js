@@ -52,12 +52,15 @@ function votoEData(m) {
   return [vota, quando, data];
 }
 
+// La scelta della console, o del formato: riempie m[k].
+const scegliVoce = (m, k, voci, nessuna) => el('select', { onchange: (e) => { m[k] = e.target.value; } }, el('option', { value: '' }, nessuna), voci.map((x) => el('option', { value: x, selected: x === m[k] }, x.replace(/^[^\p{L}]+/u, ''))));
+
 function finale(o) {
-  const m = { voto: o.v, giorno: 'oggi', data: '' }, N = accese(o).N || angoli(o.tipo, o.t), sbaglio = el('p', { class: 'sbaglio', role: 'alert' });
+  const m = { voto: o.v, giorno: 'oggi', data: '', piattaforma: '' }, N = accese(o).N || angoli(o.tipo, o.t), sbaglio = el('p', { class: 'sbaglio', role: 'alert' });
   const salva = () => {
-    try { const fine = dataFine(m, giornoLocale(new Date())); chiude = null; fatto(`${o.t}: finito, ${quanteStelle(m.voto)}. È in Elenco`, [{ azione: 'finito', riga: o.id, voto: m.voto, fine }], true); } catch (e) { sbaglio.textContent = e.message; }
+    try { const op = opFinito(o, m, giornoLocale(new Date())); chiude = null; fatto(`${o.t}: finito, ${quanteStelle(m.voto)}. È in Elenco`, [op], true); } catch (e) { sbaglio.textContent = e.message; }
   };
-  return el('div', { class: 'pannello' }, figura(o.tipo, { N, a: N, piena: true }, 190, 'fine ' + o.id, o.t), el('p', { class: 'serif' }, 'Costellazione completa. Quante stelle?'), votoEData(m), sbaglio,
+  return el('div', { class: 'pannello' }, figura(o.tipo, { N, a: N, piena: true }, 190, 'fine ' + o.id, o.t), el('p', { class: 'serif' }, 'Costellazione completa. Quante stelle?'), votoEData(m), senzaConsole(o) && el('label', { class: 'passo' }, el('b', {}, 'Su cosa l’hai giocato?'), scegliVoce(m, 'piattaforma', PIATTAFORME, 'Scegli')), sbaglio,
     el('div', { class: 'fila' }, el('button', { onclick: () => apri(o) }, 'Non ancora'), el('button', { class: 'primo', style: 'background:var(--c)', onclick: salva }, 'Salva')));
 }
 

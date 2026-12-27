@@ -41,7 +41,7 @@ function usa(titolo, c = {}) {
   if (o?.s === 'c') return vai('continua');
   if (o && fatta(o)) return apriInElenco(o);
   cercaWeb('');
-  Object.assign(nuovo, { titolo: o ? o.t : titolo, codice: c.codice || '', anno: c.anno || null }); $('#titolo').value = nuovo.titolo; disegnaNuovo(); scrollTo(0, 0);
+  Object.assign(nuovo, { titolo: o ? o.t : titolo, codice: c.codice || '', anno: c.anno || null, ...(o && { piattaforma: '' }) }); $('#titolo').value = nuovo.titolo; disegnaNuovo(); scrollTo(0, 0);
 }
 function inListaSubito(titolo, c = {}) {
   const id = crypto.randomUUID(); fresche.add(titolo);
@@ -52,7 +52,7 @@ function inListaSubito(titolo, c = {}) {
 function salvaNuovo(punto, sbaglio) {
   const s = nuovo, o = mia(s.titolo, s.anno), oggi = giornoLocale(new Date());
   try {
-    const op = o ? (s.stato === 'corso' ? { azione: 'corso', riga: o.id, ...(punto && { punto: punto.leggi() }) } : { azione: 'finito', riga: o.id, voto: s.voto, fine: dataFine(s, oggi) })
+    const op = o ? (s.stato === 'corso' ? { azione: 'corso', riga: o.id, ...(punto && { punto: punto.leggi() }) } : opFinito(o, s, oggi))
       : { ...opNuovo({ ...s, punto: punto && punto.leggi() }, oggi), id: crypto.randomUUID() };
     // Una riga che c'è già può avere un codice appena scelto dal catalogo: serve a completarla.
     const ops = o && s.codice ? [{ azione: 'conferma', riga: o.id, codice: s.codice }, op] : [op];
@@ -68,10 +68,11 @@ function modulo() {
   r.push(passo(o ? 'È nella tua lista. A che punto sei?' : 'Com’è messo?', el('div', { class: 'fila' }, scelte.map(([k, nome]) => el('button', { ...premuto(s.stato === k), 'data-f': 'stato ' + k, onclick: () => { s.stato = k; disegnaNuovo(); } }, nome)))));
   const chiede = s.stato === 'corso' && s.tipo in CONTA && !o?.n, punto = chiede && campiPunto({ tipo: s.tipo, u: CONTA[s.tipo][0], n: 0, st: 1, tot: null });
   if (chiede) r.push(passo('A che punto sei?', el('div', { class: 'campi' }, punto.nodi)));
+  const console_ = (nome) => el('label', { class: 'passo' }, el('b', {}, nome), scegliVoce(s, 'piattaforma', PIATTAFORME, 'Scegli'));
   if (s.tipo === 'giochi' && !o && (s.stato === 'corso' || s.stato === 'finito')) {
-    const scegli = (k, voci, nessuna) => el('select', { onchange: (e) => { s[k] = e.target.value; } }, el('option', { value: '' }, nessuna), voci.map((x) => el('option', { value: x, selected: x === s[k] }, x.replace(/^[^\p{L}]+/u, ''))));
-    r.push(el('label', { class: 'passo' }, el('b', {}, 'Su cosa giochi?'), scegli('piattaforma', PIATTAFORME, 'Scegli')), el('details', {}, el('summary', {}, 'Altro'), el('label', { class: 'passo' }, el('b', {}, 'Formato'), scegli('formato', FORMATI, 'Non lo segno'))));
+    r.push(console_('Su cosa giochi?'), el('details', {}, el('summary', {}, 'Altro'), el('label', { class: 'passo' }, el('b', {}, 'Formato'), scegliVoce(s, 'formato', FORMATI, 'Non lo segno'))));
   }
+  if (o && senzaConsole(o) && s.stato === 'finito') r.push(console_('Su cosa l’hai giocato?'));
   if (s.stato === 'finito') r.push(passo('Quante stelle?', ...votoEData(s)));
   if (s.stato) r.push(sbaglio, el('button', { class: 'primo', id: 'salva', onclick: () => salvaNuovo(punto, sbaglio) }, 'Salva'));
   r.push(el('div', { class: 'passi' }, el('button', { class: 'altro', onclick: () => { riparti(); disegnaNuovo(); } }, 'Torna alla lista'), o && cestino(o)));

@@ -1,5 +1,5 @@
 // Avvio, navigazione, «Annulla» e impostazioni.
-const VERSIONE = 'v8';
+const VERSIONE = 'v9';
 const DISEGNA = { nuovo: () => disegnaNuovo(), continua: disegnaContinua, opere: disegnaElenco, grafici: disegnaGrafici, impostazioni: disegnaImpostazioni };
 let schermo = 'continua';
 
