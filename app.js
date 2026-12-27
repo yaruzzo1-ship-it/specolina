@@ -1,5 +1,5 @@
 // Avvio, navigazione, «Annulla» e impostazioni.
-const VERSIONE = 'v10';
+const VERSIONE = 'v11';
 const DISEGNA = { nuovo: () => disegnaNuovo(), continua: disegnaContinua, opere: disegnaElenco, grafici: disegnaGrafici, impostazioni: disegnaImpostazioni };
 let schermo = 'continua';
 
@@ -38,9 +38,10 @@ function disegnaUltimi() { conFuoco(() => {
   const u = $('#ultimi'), dove = $('#' + schermo); u.hidden = !storia.length || !['nuovo', 'continua', 'opere'].includes(schermo);
   if (u.hidden) return;
   if (u.parentElement !== dove) dove.append(u);
+  if (!u.querySelector('.polvere')) u.prepend(polvere());
   u.querySelector('ul').replaceChildren(...ultimiInseriti(storia, coda.tutte().map((op) => op.id), giornoLocale(new Date())).map((x, i) => {
     const o = opere().find((y) => y.id === x.riga), dentro = [el('span', {}, el('b', {}, x.titolo), el('span', { class: 'dove' }, x.cosa + (x.attesa ? ' · in attesa' : ''))), el('span', { class: 'dove' }, x.quando)];
-    return el('li', {}, o ? el('button', { class: 'tocca', 'data-f': `ultimo ${i}`, onclick: () => vaiA(o) }, ...dentro) : el('div', { class: 'tocca' }, ...dentro)); // buttato via: non c'è più niente da aprire
+    return el('li', { class: x.attesa ? 'attesa' : '', style: o ? `--c:var(--${o.tipo})` : '' }, astro(), o ? el('button', { class: 'tocca', 'data-f': `ultimo ${i}`, onclick: () => vaiA(o) }, ...dentro) : el('div', { class: 'tocca' }, ...dentro)); // buttato via: non c'è più niente da aprire
   }));
 }); }
 function vaiA(o) {

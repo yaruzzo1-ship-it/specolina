@@ -31,6 +31,25 @@ function gas(tipo) {
   });
 }
 const nebulosa = (tipo) => { const n = nebulose[tipo] ||= gas(tipo), c = tela(n.width, n.height, (g) => g.drawImage(n, 0, 0)); c.className = 'gas'; return c; };
+// Il mezzo interstellare dietro «Ultimi inseriti»: polvere quasi grigia, con filamenti sottili. I bordi li sfuma lo stile.
+function polvere() {
+  const W = 120, H = 170, caso = dado(404), nube = rumore(caso), A = rgb('#7f8cc4'), B = rgb('#a98fa6');
+  const piccola = tela(W, H, (g) => {
+    const d = g.createImageData(W, H);
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const u = x / 42, v = y / 42, n = nube(u + 5, v + 5), m = nube(u * .8 + n * 2.6 + 20, v * 1.3 + n * 2.6 + 20), filo = (1 - Math.abs(2 * nube(u * .9 + m * 1.8 + 40, v * 1.5 + m * 1.8 + 40) - 1)) ** 9, i = (y * W + x) * 4;
+      const k = Math.min(1, Math.max(0, (n - .3) * 2.2));
+      for (let c = 0; c < 3; c++) d.data[i + c] = A[c] * k + B[c] * (1 - k) + filo * 45;
+      d.data[i + 3] = 255 * Math.min(.62, Math.max(0, m - .3) * .75 + filo * .3);
+    }
+    g.putImageData(d, 0, 0);
+  });
+  const c = tela(W * 3, H * 3, (g) => {
+    g.imageSmoothingQuality = 'high'; g.drawImage(piccola, 0, 0, W * 3, H * 3); g.fillStyle = '#f1ede4';
+    for (let i = 0; i < 46; i++) { g.globalAlpha = .2 + caso() * .5; g.beginPath(); g.arc(caso() * W * 3, caso() * H * 3, .5 + caso() * .9, 0, 7); g.fill(); }
+  });
+  c.className = 'polvere'; return c;
+}
 function nuovaGalassia(tipo) {
   const colore = getComputedStyle(document.documentElement).getPropertyValue(`--${tipo}`).trim(), stelle = sv('svg', { viewBox: '0 0 200 200' }), caso = dado(tipo.length * 77);
   const polvere = tela(600, 600, (g) => {
