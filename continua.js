@@ -64,8 +64,8 @@ function finale(o) {
 function disegnaContinua() { conFuoco(() => {
   const mie = ordina(opere().filter((o) => o.s === 'c'), posto); posto = mie.map((o) => o.id);
   const riga = (o) => o.tipo === 'giochi' ? cartaGioco(o) : el('article', { class: 'voce', style: `--c:var(--${o.tipo})` },
-    el('div', { class: 'riga' }, figura(o.tipo, accese(o), 96, `${o.id} ${o.st || ''}`, o.t), el('div', { class: 'lato' },
-      el('button', { class: 'apri', 'data-f': 'apri ' + o.id, 'aria-expanded': String(aperta === o.id), onclick: () => apri(o, aperta === o.id ? '' : 'scheda') }, el('b', {}, o.t), segno(dove(o)), diNuovo(o)), el('div', { class: 'passi' }, tastoFai(o), cestino(o, '')))),
+    el('div', { class: 'riga' }, el('div', { class: 'cielo' }, figura(o.tipo, accese(o), 96, `${o.id} ${o.st || ''}`, o.t), filaStagioni(o)), el('div', { class: 'lato' },
+      el('button', { class: 'apri', 'data-f': 'apri ' + o.id, 'aria-expanded': String(aperta === o.id), onclick: () => apri(o, aperta === o.id ? '' : 'scheda') }, el('b', {}, o.t), segno(dove(o)), frasiStagioni(o), diNuovo(o)), el('div', { class: 'passi' }, tastoFai(o), cestino(o, '')))),
     aperta === o.id && scheda(o), chiude === o.id && finale(o));
   const mostra = (k) => { solo = k === solo ? null : k; tappa = 'corso'; disegnaContinua(); };
   $('#c-tipi').replaceChildren(...scelta(solo, (k) => `${mie.filter((o) => o.tipo === k).length} in corso`, mostra));

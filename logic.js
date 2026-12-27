@@ -58,24 +58,66 @@ function rinomina(prima, righe) {
 
 // Un film o un gioco non ha un punto; il resto sì, anche se su Notion manca ancora.
 const conPunto = (o) => o.tipo in CONTA;
-const allaFine = (o) => !!o.tot && o.n >= o.tot && !o.ongoing;
+// Il catalogo può aggiungere episodi alla stagione in corso dopo che il totale è finito su Notion.
+const totale = (o) => (o.tot && o.st ? Math.max(o.tot, uscite(o)[o.st - 1] || 0) : o.tot);
+// «Continua» non impedisce di finire una stagione, se si sa quale si sta guardando.
+const allaFine = (o) => !!o.tot && o.n >= totale(o) && (!o.ongoing || o.fase === 'finita' || (!!o.st && uscite(o).length >= o.st));
+const vaAvanti = (o) => !!o.esce || o.fase === 'aperta' || o.fase === 'pausa';
+// La stagione già uscita dopo quella a cui si è, 0 se non c'è.
+const prossima = (o) => (o.st && uscite(o).length > o.st ? o.st + 1 : 0);
+
+const MESI_INTERI = ['gennaio', 'febbraio', 'marzo', 'aprile', 'maggio', 'giugno', 'luglio', 'agosto', 'settembre', 'ottobre', 'novembre', 'dicembre'];
+// «dal 2 aprile 2027», «da aprile 2027», «nel 2027»: quanto è precisa la data lo decide il catalogo.
+function daQuando(g) {
+  const [a, m, d] = g.split('-').map(Number);
+  return d ? `${[1, 8, 11].includes(d) ? 'dall’' : 'dal '}${d} ${MESI_INTERI[m - 1]} ${a}` : m ? `da ${MESI_INTERI[m - 1]} ${a}` : `nel ${a}`;
+}
+// Le uscite di un'opera: `stelle` per la fila sotto la costellazione (vista, ora, uscita, arriva, forse) e `frasi` da leggere.
+function stagioni(o) {
+  if (o.tipo === 'manga') {
+    const t = { aperta: 'Escono ancora volumi', pausa: 'In pausa, non si sa quando riprende', finita: 'Serie completa' }[o.fase];
+    return { stelle: t && o.fase !== 'finita' ? ['ora', 'forse'] : [], frasi: t ? [{ t, k: o.fase === 'finita' ? 'ferma' : 'forse' }] : [] };
+  }
+  const n = uscite(o).length;
+  if ((o.tipo !== 'serie' && o.tipo !== 'anime') || (!n && !o.esce && !o.fase)) return { stelle: [], frasi: [] };
+  let viste = 0, ora = 0;
+  if (o.s === 'f') viste = visteDi(o);
+  else if (o.s === 'c' && o.st) { const fine = !!o.tot && o.n >= totale(o); viste = o.st - !fine; ora = fine ? 0 : o.st; }
+  else if (o.s === 'c' && o.n !== null && o.u === 'episodi' && !uscite(o).includes(null)) { // episodi contati di fila, dalla prima stagione in poi
+    let somma = 0; while (viste < n && o.n >= somma + uscite(o)[viste]) somma += uscite(o)[viste++];
+    if (viste < n) ora = viste + 1;
+  }
+  const qui = ora || viste, altre = n - qui, frasi = [], di = (t, k) => frasi.push({ t, k }), stelle = uscite(o).map((_, i) => (i < viste ? 'vista' : i + 1 === ora ? 'ora' : 'uscita'));
+  if (!qui) { if (n) di(n === 1 ? '1 stagione uscita' : `${n} stagioni uscite`, 'uscita'); } else if (altre > 0) di(altre === 1 ? `Già uscita la stagione ${n}` : `Già uscite altre ${altre} stagioni`, 'uscita');
+  if (o.esce) {
+    const nome = o.esce.st ? `Stagione ${o.esce.st}` : 'Nuovi episodi', g = o.esce.g;
+    di(g ? `${nome} ${daQuando(g)}` : `${nome} ${o.esce.st ? 'annunciata' : 'annunciati'}, senza data`, 'arriva'); stelle.push('arriva');
+  } else if (o.fase === 'aperta' || o.fase === 'pausa') {
+    di(o.fase === 'pausa' ? 'In pausa, non si sa quando riprende' : o.tipo === 'anime' ? 'Escono ancora episodi' : altre > 0 ? 'La serie continua' : `Serie ancora aperta, stagione ${n + 1} non annunciata`, 'forse'); stelle.push('forse');
+  } else if (o.fase === 'finita') di('Serie conclusa', 'ferma');
+  else if (altre <= 0) di('Nessun’altra stagione annunciata', 'ferma');
+  return { stelle: stelle.length > 1 ? stelle : [], frasi };
+}
+// Le serie finite di cui poi è uscita una stagione, e l'azione che la comincia.
+const novita = (opere) => opere.filter((o) => o.s === 'f' && (o.tipo === 'serie' || o.tipo === 'anime') && uscite(o).length > visteDi(o));
+const comincia = (o) => { const st = visteDi(o) + 1; return { azione: 'corso', riga: o.id, punto: { st, a: 0, u: 'episodi', tot: uscite(o)[st - 1] || null } }; };
 
 // Il punto raggiunto: { nome, n, di, quota, sotto } se c'è un numero da mostrare in grande, altrimenti solo la frase `sotto`.
 function dove(o) {
   if (!conPunto(o)) return { sotto: o.tipo === 'giochi' ? 'In corso' : 'Iniziato' };
   if (o.n === null || !o.u) return { sotto: 'Su Notion non c’è a che punto sei' };
-  const grande = (t) => t && t[0].toUpperCase() + t.slice(1), st = o.st ? `stagione ${o.st}` : '', manca = o.tot - o.n, oltre = !!o.tot && manca < 0;
-  if (!o.n) return { sotto: grande([st, 'da cominciare', o.tot && `${o.tot} ${o.u}`].filter(Boolean).join(', ')) };
-  const resto = !o.tot ? '' : allaFine(o) ? (o.poi ? 'finita' : 'sei alla fine') : o.u === 'pagine' ? `sei al ${Math.round(o.n / o.tot * 100)}%`
-    : oltre ? `più dei ${o.tot} segnati su Notion` : !manca ? 'per ora è l’ultimo' : manca === 1 ? 'manca l’ultimo' : `ne mancano ${manca}`;
-  return { nome: grande(PAROLE[o.u][0]), n: o.n, di: oltre ? null : o.tot || null, quota: o.tot ? Math.min(1, o.n / o.tot) : null, sotto: grande([st, resto].filter(Boolean).join(resto === 'finita' ? ' ' : ', ')) };
+  const tot = totale(o), grande = (t) => t && t[0].toUpperCase() + t.slice(1), st = o.st ? `stagione ${o.st}` : '', manca = tot - o.n, oltre = !!tot && manca < 0;
+  if (!o.n) return { sotto: grande([st, 'da cominciare', tot && `${tot} ${o.u}`].filter(Boolean).join(', ')) };
+  const resto = !tot ? '' : allaFine(o) ? (prossima(o) ? 'finita' : vaAvanti(o) ? 'sei in pari' : 'sei alla fine') : o.u === 'pagine' ? `sei al ${Math.round(o.n / tot * 100)}%`
+    : oltre ? `più dei ${tot} segnati su Notion` : !manca ? 'per ora è l’ultimo' : manca === 1 ? 'manca l’ultimo' : `ne mancano ${manca}`;
+  return { nome: grande(PAROLE[o.u][0]), n: o.n, di: oltre ? null : tot || null, quota: tot ? Math.min(1, o.n / tot) : null, sotto: grande([st, resto].filter(Boolean).join(resto === 'finita' ? ' ' : ', ')) };
 }
 
 // Il bottone di Continua: dice cosa si sta per segnare. `op` si invia subito; `apre` mostra la scheda o la chiusura.
 function bottone(o) {
   if (!conPunto(o)) return { testo: 'Finito', op: null, apre: 'fine' };
   if (o.n === null || !o.u) return { testo: 'A che punto sei?', op: null, apre: 'scheda' };
-  if (allaFine(o)) return o.poi ? { testo: `Comincia stagione ${o.st + 1}`, op: { azione: 'stagione', riga: o.id, st: o.st + 1, tot: o.poi }, apre: null } : { testo: 'Finito', op: null, apre: 'fine' };
+  if (allaFine(o)) return prossima(o) ? { testo: `Comincia stagione ${o.st + 1}`, op: { azione: 'stagione', riga: o.id, st: o.st + 1, tot: uscite(o)[o.st] || null }, apre: null } : { testo: 'Finito', op: null, apre: 'fine' };
   if (o.u === 'pagine') return { testo: 'Sono a pagina…', op: null, apre: 'scheda' };
   const [nome, verbo] = PAROLE[o.u];
   return { testo: `${verbo} ${nome} ${o.n + 1}`, op: { azione: 'punto', riga: o.id, a: o.n + 1, avanti: true, st: o.st, u: o.u }, apre: null };
@@ -83,11 +125,13 @@ function bottone(o) {
 
 // Quante stelle ha la figura (N, 0 = una per angolo) e quante sono accese (a, anche a metà fra due).
 function accese(o) {
+  const tot = totale(o);
   if (o.tipo === 'giochi') return { N: 0, a: Math.min(9, 1 + o.note.length) }; // ogni nota accende una stella; la decima arriva con Finito
   if (!conPunto(o)) return { N: 0, a: 1 };
   if (o.n === null || !o.u) return { N: 12, a: 0, aperta: true };
-  if (!o.tot) return { N: 12, a: o.n ? (o.n - 1) % 12 + 1 : 0, aperta: true };
-  return o.tot <= 30 ? { N: o.tot, a: Math.min(o.n, o.tot) } : { N: 24, a: Math.min(1, o.n / o.tot) * 24 };
+  if (!tot) return { N: 12, a: o.n ? (o.n - 1) % 12 + 1 : 0, aperta: true };
+  // Si chiude solo a storia finita: con altre stagioni uscite o annunciate manca ancora un pezzo.
+  return { ...(tot <= 30 ? { N: tot, a: Math.min(o.n, tot) } : { N: 24, a: Math.min(1, o.n / tot) * 24 }), ...(allaFine(o) && (prossima(o) || vaAvanti(o)) && { piena: false }) };
 }
 
 // Prima le righe modificate da poco. `posto`: gli id già a schermo, che non si spostano; le nuove vanno in cima.
@@ -129,9 +173,20 @@ class Ricerca {
   scrivi(testo) {
     const mio = ++this.giro;
     clearTimeout(this.tempo);
-    if (testo.trim().length < 2) return;
+    if (!testo.trim()) return;
     this.tempo = setTimeout(async () => { const r = await this.chiedi(testo.trim()); if (mio === this.giro) this.mostra(r); }, this.pausa);
   }
+}
+
+// Le pagine del catalogo si sommano: `nuove` senza ciò che c'è già. Dei libri conta una sola edizione.
+function unisci(voci, nuove) {
+  const chiave = (c) => (c.codice.startsWith('libri:') ? `${normale(c.titolo)}|${normale(c.autore)}` : c.codice), visti = new Set(voci.map(chiave));
+  return nuove.filter((c) => !visti.has(chiave(c)) && visti.add(chiave(c)));
+}
+// Chi contiene il testo nel titolo, prima chi comincia così.
+function contengono(l, testo, titolo) {
+  const s = semplice(testo), dove = (x) => semplice(titolo(x)).indexOf(s);
+  return l.filter((x) => dove(x) >= 0).sort((a, b) => !!dove(a) - !!dove(b));
 }
 
 const delTipo = (opere, filtro) => opere.filter((o) => filtro === 'tutto' || o.tipo === filtro);
@@ -188,4 +243,4 @@ class Coda {
   toJSON() { return this.voci; }
 }
 
-if (typeof module !== 'undefined') module.exports = { PIATTAFORME, FORMATI, TIPI_NOTA, daGiocare, NOME, CONTA, PAROLE, GRUPPO, giornoLocale, applica, cambiate, rinomina, conPunto, allaFine, dove, bottone, cercaOpere, quarta, raggruppa, accese, ordina, prossimoDaVotare, opNuovo, dataFine, Ricerca, ATTESA, Coda };
+if (typeof module !== 'undefined') module.exports = { PIATTAFORME, FORMATI, TIPI_NOTA, daGiocare, NOME, CONTA, PAROLE, GRUPPO, giornoLocale, applica, cambiate, rinomina, conPunto, allaFine, prossima, stagioni, novita, comincia, dove, bottone, cercaOpere, quarta, raggruppa, accese, ordina, prossimoDaVotare, opNuovo, dataFine, unisci, contengono, Ricerca, ATTESA, Coda };

@@ -48,6 +48,17 @@ function figura(tipo, { N: quante, a, aperta, piena }, px, chiave, titolo) { // 
   }
   return nodo;
 }
+// Le stagioni sotto la costellazione, una stella ciascuna: piena vista, cerchiata quella in corso, vuota già uscita, tratteggiata in arrivo. Le parole stanno accanto.
+function filaStagioni(o, px = 96) {
+  let l = stagioni(o).stelle; if (!l.length) return null;
+  const ora = Math.max(l.indexOf('ora'), l.lastIndexOf('vista')), da = Math.max(0, Math.min(ora - 4, l.length - 9)); l = l.slice(da, da + 9); // più di nove non ci stanno: si vede il tratto attorno a dove si è
+  const passo = Math.min(25, 86 / (l.length - 1)), R = Math.min(7.5, passo * .42), x = (i) => 50 + (i - (l.length - 1) / 2) * passo, stella = (i, r) => `M${x(i)} ${12 - r}l${r * .3} ${r * .7}l${r * .7} ${r * .3}l${-r * .7} ${r * .3}l${-r * .3} ${r * .7}l${-r * .3} ${-r * .7}l${-r * .7} ${-r * .3}l${r * .7} ${-r * .3}Z`;
+  return sv('svg', { class: 'stagioni', viewBox: '0 0 100 24', width: px, height: px * .24, style: `--c:var(--${o.tipo})`, 'aria-hidden': 'true' },
+    l.slice(1).map((k, i) => sv('path', { class: 'filo ' + k, d: `M${x(i) + R} 12H${x(i + 1) - (k === 'forse' ? 0 : R)}` })),
+    l.flatMap((k, i) => (k === 'forse' ? [] : [k === 'ora' && sv('circle', { class: 'giro', cx: x(i), cy: 12, r: R * 1.3 }), k === 'arriva' && sv('circle', { class: 'orbita', cx: x(i), cy: 12, r: R * 1.05 }), sv('path', { class: k, d: stella(i, k === 'arriva' ? R * .7 : R) })].filter(Boolean))));
+}
+const SEGNO = { uscita: 'nuova', arriva: 'presto', forse: 'forse', ferma: 'ferma' };
+const frasiStagioni = (o) => stagioni(o).frasi.map(({ t, k }) => el('span', { class: 'uscite ' + SEGNO[k] }, astro(), t));
 // Icone piccole: le stesse figure ridisegnate con pochi tratti e quattro stelle, su una griglia da 24, così restano nette.
 const PICCOLE = {
   film: ['M3 10.5h18V20H3zM3 10.5L2.2 7 19.4 3.2l.8 3.5zM8 5.7l2.3 3.1M13.3 4.6l2.3 3.1', [21, 10.5], [21, 20], [3, 20], [19.4, 3.2]],

@@ -33,7 +33,6 @@ function dipingiCollina() {
 }
 
 // Lo stesso ghiaccio a pastello dietro un elemento: un pezzo di pianeta che galleggia. contorno(w, h, caso): i punti del bordo.
-const scheggia = (w, h, caso) => Array.from({ length: 150 }, (_, i) => { const a = i / 150 * 2 * Math.PI, p = (v, e) => Math.sign(v) * Math.abs(v) ** e; return [w / 2 + (w / 2 + (caso() - .5) * 2.4) * p(Math.cos(a), Math.min(.42, Math.max(.3, 1.6 * h / w))), h / 2 + (h / 2 + (caso() - .5) * 2.4) * p(Math.sin(a), h > 80 ? .45 : .72)]; });
 const orizzonte = (alto) => (w, h) => { const l = []; for (let x = -12; x <= w + 12; x += 3) l.push([x, h - alto + (x - w / 2) ** 2 / 820]); return [...l, [w + 12, h + 12], [-12, h + 12]]; };
 function ghiaccio(su, contorno, fuori = 14) {
   const w = su.offsetWidth, h = su.offsetHeight, misura = `${w} ${h}`; if (!w || su.dataset.ghiaccio === misura) return;

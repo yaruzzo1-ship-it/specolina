@@ -21,8 +21,13 @@ function stessoTitolo(x, y) {
 function operaNuova(op) {
   const gioco = op.tipo === 'giochi', p = op.piattaforma || '';
   return { id: op.id, url: '', mod: '', tipo: op.tipo, fum: !!op.fum && op.tipo === 'manga', t: op.titolo.trim(), a: op.anno || null, r: '', g: [], v: 0, s: 'l', gia: false,
-    u: null, n: null, tot: null, st: null, ongoing: false, poi: null, p: p === 'Steam (PC)' ? 'PC' : p.replace(/^Nintendo /, ''), lato: !gioco ? '' : /Nintendo|Game Boy/.test(p) ? 'Nintendo' : /PC/.test(p) ? 'PC' : 'Altro', pr: null, inizio: '', fine: '', note: [] };
+    u: null, n: null, tot: null, st: null, ongoing: false, stag: [], esce: null, fase: '', viste: null, p: p === 'Steam (PC)' ? 'PC' : p.replace(/^Nintendo /, ''), lato: !gioco ? '' : /Nintendo|Game Boy/.test(p) ? 'Nintendo' : /PC/.test(p) ? 'PC' : 'Altro', pr: null, inizio: '', fine: '', note: [] };
 }
+
+// Gli episodi delle stagioni uscite. I dati salvati da una versione vecchia dell'app non li hanno.
+function uscite(o) { return o.stag || []; }
+// Quante stagioni di una serie finita sono già state viste. Se non si sa, tutte quelle uscite.
+function visteDi(o) { return Math.max(o.st || 0, o.viste || 0) || uscite(o).length; }
 
 // o: l'opera com'è adesso; op: l'azione; stagioni: episodi di ogni stagione secondo il catalogo, se si sanno.
 // Restituisce i campi che cambiano e la riga del Diario (null = niente da scrivere).
@@ -47,7 +52,7 @@ function effetto(o, op, stagioni) {
     if (o.s === 'c') return niente;
     const finita = o.s === 'f', p = op.punto;
     campi.s = 'c';
-    if (finita) campi.gia = true;
+    if (finita) { campi.gia = true; if (visteDi(o)) campi.viste = visteDi(o); }
     if (!o.inizio) campi.inizio = op.giorno;
     if (p) {
       const uguale = (p.st ?? null) === o.st && p.u === o.u;
@@ -81,6 +86,7 @@ function effetto(o, op, stagioni) {
     campi.gia = false;
     if (op.voto) campi.v = op.voto;
     if (op.fine) campi.fine = op.fine;
+    if (o.st || uscite(o).length) campi.viste = Math.max(o.viste || 0, o.st || uscite(o).length);
     if (o.tot !== null) campi.n = Math.max(o.n || 0, o.tot);
     // Un titolo mai iniziato e segnato finito può essere di anni fa: i suoi episodi non contano in questo mese.
     return riga('Finito', inCorso ? o.n : null, inCorso ? campi.n ?? o.n : null);
@@ -91,10 +97,12 @@ function effetto(o, op, stagioni) {
     const finita = o.v > 0 || o.gia;
     campi.s = finita ? 'f' : 'l';
     if (finita) campi.gia = false;
-    if (finita && o.tot !== null) campi.n = Math.max(o.n || 0, o.tot); // altrimenti Notion mostra arretrati su una riga finita
+    if (finita && o.viste && o.st > o.viste) { // una stagione nuova lasciata a metà resta da vedere: si torna all'ultima vista
+      Object.assign(campi, { st: o.viste, tot: uscite(o)[o.viste - 1] || null }); if (campi.tot) campi.n = campi.tot;
+    } else if (finita && o.tot !== null) campi.n = Math.max(o.n || 0, o.tot); // altrimenti Notion mostra arretrati su una riga finita
     return riga('Messo da parte', null, o.n);
   }
   return niente;
 }
 
-if (typeof module !== 'undefined') module.exports = { normale, varianti, stessoTitolo, operaNuova, effetto };
+if (typeof module !== 'undefined') module.exports = { uscite, visteDi, normale, varianti, stessoTitolo, operaNuova, effetto };

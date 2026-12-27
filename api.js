@@ -74,6 +74,7 @@ async function invia(uscendo) {
   // Finché non si rilegge Notion, le azioni salvate restano applicate alla copia: niente numeri che tornano indietro.
   stato.opere = applica(stato.opere, salvate).map((o) => ({ ...o, id: nuove[o.id] || o.id, note: (o.note || []).map((n) => ({ ...n, id: nuove[n.id] || n.id })) }));
   coda.inviate([...r.salvate, ...r.scartate.map((s) => s.id)], nuove);
+  stato.dubbi = (stato.dubbi || []).filter((d) => !salvate.some((op) => op.azione === 'conferma' && op.riga === d.riga));
   viste = null; salvaCoda(); salvaStato();
   if (r.scartate.length) mostraErrore(r.scartate.map((s) => { const op = ops.find((x) => x.id === s.id); return `${op.azione === 'annulla' ? 'Non annullato' : 'Non salvato'}: «${op.titolo || titoli[op.riga] || 'titolo sconosciuto'}», ${s.errore}.`; }).join(' '), true);
   if (r.errore) { mostraErrore(spiega(r)); return null; }

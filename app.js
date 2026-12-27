@@ -1,5 +1,5 @@
 // Avvio, navigazione, «Annulla» e impostazioni.
-const VERSIONE = 'v5';
+const VERSIONE = 'v8';
 const DISEGNA = { nuovo: () => disegnaNuovo(), continua: disegnaContinua, opere: disegnaElenco, grafici: disegnaGrafici, impostazioni: disegnaImpostazioni };
 let schermo = 'continua';
 
@@ -22,11 +22,27 @@ function ridisegna(dallaRete) {
 let tempo, mostrato = null; // mostrato: il gesto che l'avviso propone di annullare
 function avvisa(testo, annullabile, durata = ATTESA) {
   mostrato = annullabile ? storia.at(-1).ids[0] : null;
-  $('#detto span').textContent = testo; $('#detto button').hidden = !annullabile; $('#detto').hidden = false; $('#ultimo').hidden = true; ghiaccio($('#detto'), scheggia);
+  $('#detto span').textContent = testo; $('#detto button').hidden = !annullabile; $('#detto').hidden = false; $('#ultimo').hidden = true; passa($('#detto'));
   clearTimeout(tempo); tempo = setTimeout(zitto, durata);
 }
+// Una cometa attraversa il riquadro da destra e si lascia dietro la scritta, che rimane. Il riquadro ha dentro la cometa (svg) e poi il resto.
+function passa(c) {
+  if (calmo) return;
+  const come = { duration: 900, easing: 'cubic-bezier(.25,.7,.3,1)' };
+  c.firstElementChild.animate([{ transform: `translateX(${c.offsetWidth}px)`, opacity: 0 }, { opacity: 1, offset: .15 }, { transform: 'none' }], come);
+  c.lastElementChild.animate([{ clipPath: 'inset(-4px -4px -4px 100%)' }, { clipPath: 'inset(-4px)' }], come);
+}
 function zitto() { clearTimeout(tempo); $('#detto').hidden = true; mostraUltimo(); }
-function mostraUltimo() { $('#ultimo').hidden = !storia.length || !$('#detto').hidden; ghiaccio($('#ultimo'), scheggia); }
+// Poi la cometa si rimpicciolisce accanto all'osservatorio e resta lì, col titolo che «Annulla» riporterebbe com'era.
+function mostraUltimo() {
+  const c = $('#ultimo'), g = storia.at(-1), era = c.hidden; c.hidden = !g || !$('#detto').hidden; if (c.hidden) return;
+  const titolo = g.prima.find((x) => x.o)?.o.t || g.testo.slice(0, g.testo.lastIndexOf(': '));
+  c.querySelector('i').textContent = titolo; c.setAttribute('aria-label', `Annulla ultimo: ${g.testo}`);
+  if (era && !calmo) { // vola solo il disegno: sopra i tasti non deve rubare un tocco
+    c.querySelector('span').animate([{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], 600);
+    c.querySelector('svg').animate([{ transform: 'translate(14px, -92px) scale(1.5)' }, { transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.2,.7,.3,1)' });
+  }
+}
 function fatto(testo, ops, stella) {
   segna(testo, ops); avvisa(testo, true);
   const op = ops.at(-1), id = op.riga || op.id;
@@ -34,7 +50,7 @@ function fatto(testo, ops, stella) {
   DISEGNA[schermo]();
 }
 $('#detto button').onclick = () => { if (!mostrato || !storia.at(-1)?.ids.includes(mostrato)) return zitto(); const g = annullaUltimo(); aperta = chiude = scelto = null; if (schermo === 'nuovo') riparti(); ridisegna(); avvisa(`Annullato. ${g.testo}`); };
-// «Annulla ultimo» resta anche dopo i 5 secondi: prima dice che cosa sta per annullare.
+// La cometa resta anche dopo i 5 secondi: prima dice che cosa sta per annullare.
 $('#ultimo').onclick = () => { if (!storia.length) return zitto(); avvisa(storia.at(-1).testo, true, 12000); $('#detto button').focus(); };
 
 // Il cestino: un buco nero che chiede conferma e poi inghiotte il titolo.
@@ -42,7 +58,7 @@ const cestino = (o, testo = 'Butta via') => el('button', { type: 'button', class
 function chiediButta(o) {
   const n = o.tipo === 'giochi' ? o.note.length : 0, b = $('#buco');
   $('#b-titolo').textContent = `Butti via «${o.t}»?`;
-  $('#b-testo').textContent = `Sparisce da Specolina e va nel cestino di Notion.${n ? ` ${n === 1 ? 'La sua nota resta' : `Le sue ${n} note restano`} su Notion.` : ''} Se ci ripensi, tocca «Annulla ultimo».`;
+  $('#b-testo').textContent = `Sparisce da Specolina e va nel cestino di Notion.${n ? ` ${n === 1 ? 'La sua nota resta' : `Le sue ${n} note restano`} su Notion.` : ''} Se ci ripensi, tocca la cometa «Annulla».`;
   const s = mini(o.tipo, o.t, fatta(o) ? 'finito' : 'corso'); $('#b-figura').replaceChildren(s);
   $('#b-si').onclick = async () => {
     if ($('#b-si').disabled) return;
@@ -65,7 +81,32 @@ function disegnaImpostazioni() {
   if (!inDemo) { $('#i-url').value = url; $('#i-chiave').value = chiave; }
   $('#i-modulo').hidden = inDemo; $('#i-demo').replaceChildren(el('a', { href: inDemo ? './' : '?demo' }, inDemo ? 'Esci dalla prova con dati inventati' : 'Prova l’app con dati inventati'));
   $('#i-dati').replaceChildren(...[['Titoli', String(opere().length)], ['Ultima lettura di Notion', quando(stato.letto)], ['Da inviare', String(coda.tutte().length)], ['Completamento automatico', g.attivo ? `attivo, ultimo giro ${quando(g.ultimo)}` : 'spento'], ['Versione', VERSIONE]].flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)]));
+  conFuoco(disegnaGiro);
 }
+// Il completamento si prova prima di accenderlo: si vede riga per riga cosa scriverebbe.
+let provate = null, poi = 0, quante = 0, avviso = '', attende = false;
+function disegnaGiro() {
+  const acceso = stato.giro?.attivo, riga = (x) => el('li', { style: `--c:var(--${x.tipo})` }, el('b', {}, x.titolo),
+    el('span', { class: 'dove' }, x.errore ? `Non riesco a cercarlo: ${x.errore}.` : x.trovato ? `È ${x.trovato}.` : x.dubbi.length ? `Te lo chiederei: ${x.dubbi.map((d) => `${d.titolo}${d.anno ? ` (${d.anno})` : ''}`).join(', ')}.` : 'Non trovato.'),
+    x.campi.map(([k, v]) => el('span', { class: 'campo' }, `${k}: `, el('b', {}, v))));
+  $('#i-giro').replaceChildren(...(!config().url ? [] : [el('h2', {}, 'Completamento automatico'),
+    el('p', { class: 'tenue' }, acceso ? 'Ogni ora riempie su Notion i campi vuoti: anno, autore o regista, genere ed episodi. Ciò che è già scritto non lo tocca.' : 'Una volta attivo, ogni ora riempie su Notion i campi vuoti: anno, autore o regista, genere ed episodi. Ciò che è già scritto non lo tocca. Prima guarda cosa scriverebbe: la prova non cambia niente.'),
+    provate && el('ul', { class: 'provate' }, provate.map(riga)),
+    el('p', { class: 'tenue', role: 'status' }, avviso || (provate && !provate.length ? 'Non c’è niente da completare.' : provate ? `${provate.length} di ${quante}.` : '')),
+    el('div', { class: 'passi' }, poi !== null && el('button', { class: 'altro', 'data-f': 'prova', disabled: attende, onclick: provaIlGiro }, provate ? 'Mostra altri' : 'Prova il completamento'),
+      !acceso && provate && el('button', { class: 'primo', 'data-f': 'attiva', disabled: attende, onclick: accendi }, 'Attiva'))].filter(Boolean)));
+}
+async function chiediGiro(testo, azione, corpo, bene) {
+  if (attende) return;
+  attende = true; avviso = testo; disegnaGiro();
+  try {
+    const r = await api(azione, corpo);
+    if (r.ok) { avviso = ''; bene(r); } else avviso = /azione sconosciuta/.test(r.errore) ? 'Lo script su Google è quello vecchio: incolla quello nuovo e pubblica una nuova versione.' : spiega(r);
+  } catch { avviso = 'Lo script non ha risposto. Riprova.'; }
+  attende = false; disegnaImpostazioni();
+}
+const provaIlGiro = () => chiediGiro('Cerco nei cataloghi, ci vuole mezzo minuto…', 'prova', { da: poi || 0 }, (r) => { provate = [...(provate || []), ...r.righe]; poi = r.poi; quante = r.totale; });
+const accendi = () => chiediGiro('Attivo…', 'attiva', {}, () => { stato.giro = { ...stato.giro, attivo: true }; salvaStato(); });
 $('#i-modulo').onsubmit = async (e) => {
   e.preventDefault();
   const url = $('#i-url').value.trim(), chiave = $('#i-chiave').value.trim(), esito = $('#i-esito');

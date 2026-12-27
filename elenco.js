@@ -11,10 +11,14 @@ function rigaOpera(o) {
   const su = scelto === o.id, corso = o.s === 'c';
   return el('li', { class: 'opera', style: `--c:var(--${o.tipo})` },
     el('button', { class: 'tocca', 'aria-expanded': String(su), 'data-f': 'riga ' + o.id, onclick: () => { scelto = su ? null : o.id; disegnaElenco(); } }, mini(o.tipo, o.t, corso ? 'corso' : fatta(o) ? 'finito' : 'lista'), el('span', {}, el('b', {}, o.t), el('span', { class: 'dove' }, [sottoTitolo(o), corso && o.v && 'in corso'].filter(Boolean).join(', '))), o.v ? stelle(o.v) : el('span', { class: 'dove' }, corso ? 'in corso' : fatta(o) ? 'da votare' : 'in lista')),
-    su && el('div', { class: 'dentro' }, fatta(o) && vota(o, 'voto ' + o.id),
+    su && el('div', { class: 'dentro' }, fatta(o) && vota(o, 'voto ' + o.id), !!stagioni(o).frasi.length && el('div', { class: 'capitoli' }, filaStagioni(o, 120), el('div', {}, frasiStagioni(o))), novita([o]).length > 0 && tastoNuova(o),
       el('div', { class: 'passi' }, corso ? el('button', { onclick: () => vai('continua') }, 'Apri in Continua')
         : el('button', { class: 'primo', 'data-f': 'corso ' + o.id, onclick: () => { scelto = null; fatto(`${o.t}: ora è in Continua`, [rimetti(o)]); } }, fatta(o) ? `${TESTO[o.tipo][0]}: metti in corso` : 'Metti in corso'), cestino(o))));
 }
+const tastoNuova = (o) => { const op = comincia(o); return el('button', { class: 'primo', 'data-f': 'nuova ' + o.id, onclick: () => { scelto = null; fatto(`${o.t}: stagione ${op.punto.st}, ora è in Continua`, [op]); } }, `Comincia stagione ${op.punto.st}`); };
+// Le serie finite che hanno una stagione nuova stanno in cima: è la cosa che altrimenti non si scoprirebbe.
+const nuoveStagioni = (l) => el('section', { class: 'blocco casa', style: '--c:var(--oro)' }, el('div', { class: 'testata' }, astro(), el('h2', {}, 'Sono uscite nuove stagioni'), el('span', { class: 'dove' }, quantiTitoli(l.length))),
+  l.map((o) => el('div', { class: 'riga nuova-stagione', style: `--c:var(--${o.tipo})` }, el('div', { class: 'cielo' }, figura(o.tipo, { N: 24, a: 24 * visteDi(o) / uscite(o).length, piena: false }, 72, 'nuova ' + o.id, o.t), filaStagioni(o, 84)), el('div', { class: 'lato' }, el('b', {}, o.t), frasiStagioni(o), tastoNuova(o)))));
 const righe = (l) => el('ul', {}, l.map(rigaOpera));
 
 function gruppo({ nome, det, opere: l, altri }) { // le righe si creano solo aprendo il gruppo
@@ -46,6 +50,7 @@ function disegnaElenco() { conFuoco(() => {
   }
   $('#e-viste').replaceChildren(...['Saghe', 'Voto', 'Genere', quarta(filtro)].map((x) => el('button', { ...premuto(x === raggruppo), 'data-f': 'vista ' + x, onclick: () => { raggruppo = x; disegnaElenco(); } }, x)));
   const g = raggruppa(tutte, raggruppo, filtro).map(gruppo), votare = daVotare(mie);
-  $('#e-corpo').replaceChildren(...(votare ? [votare] : []), ...(g.length ? g : [el('p', { class: 'niente' }, `Qui compaiono i titoli finiti. Per ora nessuno${filtro === 'tutto' ? '' : ` in ${NOME[filtro]}`}.`)]));
+  const nuove = novita(mie);
+  $('#e-corpo').replaceChildren(...(nuove.length ? [nuoveStagioni(nuove)] : []), ...(votare ? [votare] : []), ...(g.length ? g : [el('p', { class: 'niente' }, `Qui compaiono i titoli finiti. Per ora nessuno${filtro === 'tutto' ? '' : ` in ${NOME[filtro]}`}.`)]));
 }); }
 $('#cerca').oninput = () => { cerca = $('#cerca').value; scelto = null; disegnaElenco(); };

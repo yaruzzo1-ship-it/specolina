@@ -1,11 +1,13 @@
 // Dati inventati per provare l'app con ?demo (oppure ?demo=400 per una libreria grande).
 let dentroDemo = null;
 function statoDemo() {
-  const opere = [], di = (tipo, t, v = {}) => opere.push({ id: crypto.randomUUID(), url: '', mod: `2026-11-${String(28 - opere.length % 28).padStart(2, '0')}`, tipo, fum: false, t, a: null, r: '', g: [], v: 0, s: 'f', gia: false, u: null, n: null, tot: null, st: null, ongoing: false, poi: null, p: '', lato: '', pr: null, inizio: '', fine: '', note: [], ...v });
+  const opere = [], di = (tipo, t, v = {}) => opere.push({ id: crypto.randomUUID(), url: '', mod: `2026-11-${String(28 - opere.length % 28).padStart(2, '0')}`, tipo, fum: false, t, a: null, r: '', g: [], v: 0, s: 'f', gia: false, u: null, n: null, tot: null, st: null, ongoing: false, stag: [], esce: null, fase: '', viste: null, p: '', lato: '', pr: null, inizio: '', fine: '', note: [], ...v });
   const oggi = giornoLocale(new Date()), mesi = dodiciMesi(oggi), giorno = (i) => `${mesi[i]}-01`, nota = (t, k, x) => ({ id: crypto.randomUUID(), url: '', t, k: TIPI_NOTA[k], x });
-  di('anime', 'La bottega delle comete', { s: 'c', u: 'episodi', n: 22, tot: 24, st: 1, poi: 13, g: ['Avventura'] }); di('anime', 'Treno di carta', { s: 'c', u: 'episodi', n: 12, tot: 12, st: 1, poi: 12 });
-  di('serie', 'Il condominio obliquo', { s: 'c' }); di('serie', 'Porto Nebbia', { s: 'c', u: 'episodi', n: 8, tot: 8, st: 2, v: 4, gia: true });
-  di('manga', 'Spada e biscotti', { s: 'c', u: 'volumi', n: 21, tot: 24 }); di('manga', 'Isola infinita', { s: 'c', u: 'volumi', n: 110, tot: 110, ongoing: true }); di('manga', 'Capitan Tegola', { fum: true, s: 'c', u: 'volumi', n: 0, tot: 6 });
+  di('anime', 'La bottega delle comete', { s: 'c', u: 'episodi', n: 22, tot: 24, st: 1, stag: [24, 13], esce: { st: null, g: '2027-04-02' }, g: ['Avventura'] }); di('anime', 'Treno di carta', { s: 'c', u: 'episodi', n: 12, tot: 12, st: 1, stag: [12, 12], ongoing: true, fase: 'aperta' });
+  di('serie', 'Il condominio obliquo', { s: 'c' }); di('serie', 'Porto Nebbia', { s: 'c', u: 'episodi', n: 8, tot: 8, st: 2, v: 4, gia: true, stag: [8, 8], esce: { st: 3, g: '' }, fase: 'aperta' });
+  di('serie', 'Le nove lanterne', { s: 'c', u: 'episodi', n: 1, tot: 10, st: 3, stag: [11, 10, 10, 10, 10, 10, 10, 10, 10], fase: 'aperta', ongoing: true }); di('serie', 'Ultima fermata', { s: 'f', u: 'episodi', n: 10, tot: 10, st: 2, v: 5, viste: 2, stag: [9, 10, 8], fase: 'aperta', g: ['Thriller'] }); di('serie', 'Vetro e cenere', { s: 'f', v: 4, stag: [10, 10, 13], fase: 'finita', g: ['Drammatico'] });
+  di('anime', 'Scuola di maree', { s: 'l', a: 2021, stag: [12, 12], g: ['Fantasy'] });
+  di('manga', 'Spada e biscotti', { s: 'c', u: 'volumi', n: 21, tot: 24, fase: 'finita' }); di('manga', 'Isola infinita', { s: 'c', u: 'volumi', n: 110, tot: 110, ongoing: true, fase: 'aperta' }); di('manga', 'Capitan Tegola', { fum: true, s: 'c', u: 'volumi', n: 0, tot: 6 });
   di('libri', 'Breve storia del buio', { s: 'c', u: 'pagine', n: 50, tot: 218, r: 'Ida Corvi' }); di('film', 'Notte al faro', { s: 'c', a: 2019 }); di('giochi', 'Lumaria 3', { s: 'c', p: 'Switch', lato: 'Nintendo', inizio: giorno(10), note: [nota('Run solo con la lanterna', 0, 'Prima la torre a nord, poi il lago. Tenere tre chiavi per la porta blu.'), nota('Tutte le lucciole', 2, 'Ne mancano 4, tutte nella grotta.')] });
   di('giochi', 'La torre di sale', { s: 'c', p: 'Switch', lato: 'Nintendo', v: 4, note: [nota('Stavolta senza mappa', 0, '')] });
   di('giochi', 'Vento di latta', { s: 'c', p: 'PC', lato: 'PC', note: [nota('Vittorie di fila', 1, 'Record: 3')] }); di('giochi', 'Il faro capovolto', { s: 'c', p: 'DS', lato: 'Nintendo' });
@@ -18,11 +20,13 @@ function statoDemo() {
   ['Capelli di <b>luna</b> & "sale" 🌙', 'Otto finestre', 'La neve parla', 'Binario morto', 'Pane e polvere', 'Gli ospiti'].forEach((t, i) => di('serie', t, { v: 5 - i % 3, g: ['Drammatico', generi[i % 2]], fine: giorno(i * 2) }));
   ['Fiume di inchiostro', 'Quaderno verde', 'Le ore storte'].forEach((t, i) => di('libri', t, { s: 'l', r: registi[i], g: ['Giallo'] }));
   const conta = (n) => Object.fromEntries(mesi.map((m, i) => [m, (i * n) % 17]));
-  return dentroDemo = { opere, mesi: { serie: { episodi: conta(5) }, anime: { episodi: conta(7) }, manga: { volumi: conta(3) }, libri: { pagine: Object.fromEntries(mesi.map((m, i) => [m, (i * 70) % 300])) } }, dubbi: [], giro: {} };
+  return dentroDemo = { opere, mesi: { serie: { episodi: conta(5) }, anime: { episodi: conta(7) }, manga: { volumi: conta(3) }, libri: { pagine: Object.fromEntries(mesi.map((m, i) => [m, (i * 70) % 300])) } }, dubbi: [{ riga: opere.find((o) => o.t === 'Notte al faro').id, titolo: 'Notte al faro', tipo: 'film', candidati: [[2019, 'Ada Neri'], [1961, 'Leo Riva'], [2003, '']].map(([anno, autore], i) => ({ codice: `demo:${i}`, titolo: 'Notte al faro', anno, autore })) }], giro: {} };
 }
 async function rispostaDemo(azione, corpo) {
   await new Promise((ok) => setTimeout(ok, 150));
-  if (azione === 'scrivi') { dentroDemo = { ...dentroDemo, opere: applica(dentroDemo.opere, corpo.operazioni) }; return { ok: true, salvate: corpo.operazioni.map((o) => o.id), scartate: [] }; }
-  if (azione === 'cerca') return { ok: true, risultati: ['', ' 2', ': il ritorno'].map((x, i) => ({ codice: `demo:${i}`, titolo: corpo.testo + x, originale: '', altri: [], anno: 2001 + i * 9, autore: 'Ada Neri', generi: [], u: null, tot: null, ongoing: false, stagioni: [] })) };
+  if (azione === 'scrivi') { dentroDemo = { ...dentroDemo, opere: applica(dentroDemo.opere, corpo.operazioni), dubbi: dentroDemo.dubbi.filter((d) => !corpo.operazioni.some((o) => o.azione === 'conferma' && o.riga === d.riga)) }; return { ok: true, salvate: corpo.operazioni.map((o) => o.id), scartate: [] }; }
+  if (azione === 'attiva') { dentroDemo = { ...dentroDemo, giro: { attivo: true, ultimo: '' } }; return { ok: true }; }
+  if (azione === 'prova') return { ok: true, poi: corpo.da ? null : 3, totale: 5, righe: [['Otto finestre', 'serie', 'Otto finestre (2014)', [['Anno', '2014'], ['Autore o regista', 'Mina Serra']]], ['Notte al faro', 'film', '', [], [{ titolo: 'Notte al faro', anno: 2019 }, { titolo: 'Notte al faro', anno: 1961 }]], ['Quaderno verde', 'libri', '', []]].slice(corpo.da ? 1 : 0).map(([titolo, tipo, trovato, campi, dubbi = []]) => ({ titolo, tipo, trovato, campi, dubbi })) };
+  if (azione === 'cerca') return { ok: true, altri: corpo.pagina < 4, risultati: Array.from({ length: corpo.pagina < 4 ? 20 : 7 }, (_, i) => (corpo.pagina - 1) * 20 + i).map((i) => ({ codice: `demo:${i}`, titolo: corpo.testo + (['', ' 2', ': il ritorno'][i] ?? ` e la cometa ${i}`), originale: '', altri: [], anno: 1950 + i, autore: 'Ada Neri', generi: [], u: CONTA[corpo.tipo]?.[0] || null, tot: i % 3 ? i + 5 : null, ongoing: false, stagioni: [] })) };
   return JSON.parse(JSON.stringify({ ok: true, ...dentroDemo }));
 }
