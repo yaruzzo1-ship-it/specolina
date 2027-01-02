@@ -53,6 +53,7 @@ nav { --sotto: env(safe-area-inset-bottom, 0px); position: fixed; inset: auto 0 
 .fai.vuoto { background: none; color: var(--testo); border: 1px solid var(--c); font-weight: 600; }
 .pannello { margin-top: 14px; display: grid; gap: 12px; } .pannello > .fig, .grande { margin: 6px auto; } .pannello .serif { text-align: center; font-size: 18px; }
 .campi { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; } .campi label { font-size: 13px; color: var(--tenue); flex: 1; min-width: 92px; }
+.trovati { flex-basis: 100%; display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--testo); } :is(.trovati, .attenzione)[hidden] { display: none; } .attenzione { display: inline-block; width: 16px; height: 16px; margin-left: 5px; vertical-align: -2px; fill: none; stroke: var(--oro); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; } .attenzione .p { fill: var(--oro); stroke: none; } .trovati .astro { width: 14px; height: 14px; fill: var(--c); }
 textarea { font: inherit; color: inherit; resize: vertical; display: block; } input, select, textarea { width: 100%; min-height: 44px; padding: 8px 10px; border: 1px solid var(--spenta); border-radius: 10px; background: var(--campo); font-size: 16px; caret-color: var(--oro); } ::placeholder { color: var(--tenue); opacity: 1; }
 .fila { display: flex; gap: 8px; } .fila button { flex: 1; background: var(--campo); padding: 8px 4px; }
 .fila .primo { background: var(--c, var(--oro)); }
@@ -95,6 +96,9 @@ ul { list-style: none; margin: 0; padding: 0; }
 .gia { display: flex; align-items: center; gap: 8px; margin-top: 4px; font-size: 13px; color: var(--tenue); }
 .tocca { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 8px 0; border: 0; border-radius: 4px; text-align: left; } .tocca > span:not(.st):not(.dove) { flex: 1; min-width: 0; } .tocca b { font-weight: 600; line-height: 1.25; display: block; } .tocca .dove { font-size: 13px; } .tocca > .dove { flex: none; margin: 0; } .tocca .st { flex: none; } .tocca .st svg { width: 12px; height: 12px; }
 .dentro { flex-basis: 100%; padding: 0 0 12px 54px; display: grid; gap: 4px; }
+/* Quando l'ho visto: l'orbita col suo pianeta, tratteggiata se la data manca */
+.quando { justify-self: start; display: flex; align-items: center; gap: 8px; border: 0; padding: 8px 0; font-size: 14px; color: var(--tenue); } .quando b { color: var(--testo); font-weight: 600; text-decoration: underline dotted var(--tenue); text-underline-offset: 4px; }
+.quando svg { width: 24px; height: 24px; margin-right: 2px; fill: none; stroke: var(--c); stroke-width: 1.8; } .quando .p { fill: var(--c); stroke: none; } .cambia-data { display: grid; gap: 8px; margin-bottom: 8px; } .cambia-data .fila button { font-size: 14px; }
 .gruppo { border-bottom: 1px solid var(--linea); } .gruppo summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 8px 0; list-style: none; } .gruppo summary::-webkit-details-marker { display: none; } .gruppo summary .dove { margin: 0 0 0 auto; text-align: right; font-weight: 400; font-size: 13px; }
 .gruppo summary::after { content: ''; flex: none; width: 8px; height: 8px; margin-right: 4px; border: solid var(--tenue); border-width: 0 2px 2px 0; transform: rotate(45deg); } .gruppo[open] summary::after { transform: rotate(-135deg); }
 .gruppo[open] ul { margin-bottom: 12px; } .ancora { padding-left: 12px; }

@@ -28,7 +28,10 @@ async function altreWeb() {
 const inFondo = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) altreWeb(); }, { rootMargin: '0px 0px 500px' });
 
 const mia = (t, a = null) => opere().find((o) => o.tipo === nuovo.tipo && o.fum === nuovo.fum && stessoTitolo(o, { t, a }));
-const riparti = () => { nuovo = { tipo: nuovo.tipo, fum: nuovo.fum, ...vuoto() }; $('#titolo').value = ''; cercaWeb(''); };
+// Il cursore va tolto dal campo: anche senza il fuoco resta lì, e una parola che la tastiera conferma in ritardo ci tornerebbe dentro.
+const riparti = () => { nuovo = { tipo: nuovo.tipo, fum: nuovo.fum, ...vuoto() }; $('#titolo').blur(); $('#titolo').value = ''; getSelection().removeAllRanges(); cercaWeb(''); };
+// Lo script ha rifiutato un titolo nuovo: torna nella ricerca, se intanto non si è scritto altro.
+const riscrivi = (op) => { if (!$('#titolo').value) scegliTipo(op.tipo, op.titolo, op.fum); };
 function scegliTipo(tipo, testo = '', fum = false) { // i fumetti stanno dentro Manga, con un tasto loro
   const cambia = tipo !== nuovo.tipo;
   nuovo = { tipo, fum, ...vuoto() };
@@ -48,7 +51,7 @@ function chiediDove(o) { vai('nuovo'); scegliTipo(o.tipo, '', o.fum); usa(o.t, {
 function inListaSubito(titolo, c = {}) {
   const id = crypto.randomUUID(); fresche.add(titolo);
   const op = { ...opNuovo({ ...nuovo, titolo, codice: c.codice, anno: c.anno, piattaforma: '', stato: 'lista' }, ''), id };
-  riparti(); fatto(`${titolo}: aggiunto alla lista`, [op]);
+  fatto(`${titolo}: aggiunto alla lista`, [op], false, riparti);
 }
 
 function salvaNuovo(punto, sbaglio) {
@@ -60,7 +63,7 @@ function salvaNuovo(punto, sbaglio) {
     const ops = o && s.codice ? [{ azione: 'conferma', riga: o.id, codice: s.codice }, op] : [op];
     if (!o && s.tipo === 'giochi' && !inDemo) conserva('piattaforma', s.piattaforma);
     const testo = `${s.titolo}: ${s.stato === 'finito' ? `finito, ${quanteStelle(s.voto)}` : s.stato === 'corso' ? 'ora è in Continua' : 'aggiunto alla lista'}`, finito = s.stato === 'finito';
-    riparti(); fatto(testo, ops, finito); disegnaNuovo(true);
+    fatto(testo, ops, finito, riparti); disegnaNuovo(true);
   } catch (e) { sbaglio.textContent = e.message; }
 }
 

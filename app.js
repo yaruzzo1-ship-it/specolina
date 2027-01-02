@@ -1,5 +1,5 @@
 // Avvio, navigazione, «Annulla» e impostazioni.
-const VERSIONE = 'v11';
+const VERSIONE = 'v12';
 const DISEGNA = { nuovo: () => disegnaNuovo(), continua: disegnaContinua, opere: disegnaElenco, grafici: disegnaGrafici, impostazioni: disegnaImpostazioni };
 let schermo = 'continua';
 
@@ -14,7 +14,7 @@ function vai(s) {
 // dallaRete: dati appena arrivati. Non si tocca ciò che si sta scrivendo.
 function ridisegna(dallaRete) {
   disegnaCielo(); disegnaUltimi();
-  if (dallaRete && ((schermo === 'continua' && (aperta || chiude || $('.scrivi'))) || (schermo === 'nuovo' && (nuovo.titolo || $('#n-resto').childElementCount)) || schermo === 'impostazioni')) return;
+  if (dallaRete && ((schermo === 'continua' && (aperta || chiude || $('.scrivi'))) || (schermo === 'nuovo' && (nuovo.titolo || $('#n-resto').childElementCount)) || (schermo === 'opere' && $('.cambia-data')) || schermo === 'impostazioni')) return;
   DISEGNA[schermo]();
 }
 
@@ -49,8 +49,8 @@ function vaiA(o) {
   else if (fatta(o)) apriInElenco(o);
   else { vai('nuovo'); scegliTipo(o.tipo, '', o.fum); usa(o.t, { anno: o.a }); }
 }
-function fatto(testo, ops, stella) {
-  segna(testo, ops); avvisa(testo, true);
+function fatto(testo, ops, stella, salvato) { // salvato: cosa fare appena l'azione è in coda, prima di ridisegnare
+  segna(testo, ops); salvato?.(); avvisa(testo, true);
   const op = ops.at(-1), id = op.riga || op.id;
   disegnaCielo(stella && (opere().find((o) => o.id === id) || opere().find((o) => o.t === op.titolo))?.id);
   DISEGNA[schermo](); disegnaUltimi();

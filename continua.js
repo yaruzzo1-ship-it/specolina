@@ -23,33 +23,46 @@ function campiPunto(o) {
   const num = (v, min) => el('input', { type: 'number', inputmode: 'numeric', min, max: 99999, step: 1, value: v ?? '' }), unita = CONTA[o.tipo], conStagione = unita[0] === 'episodi';
   const st = conStagione && num(o.st, 1), a = num(o.n, 0), tot = num(o.tot, 1), nome = document.createTextNode('');
   const u = unita.length > 1 && el('select', { onchange: () => { nome.data = `Sono a ${PAROLE[u.value][0]}`; tot.value = u.value === o.u ? o.tot ?? '' : ''; } }, unita.map((x) => el('option', { selected: x === (o.u || unita[0]) }, x)));
-  if (st) st.oninput = () => { tot.value = +st.value === o.st ? o.tot ?? '' : ''; };
+  const trovati = conStagione && uscite(o).length > 0 && el('p', { class: 'trovati', role: 'status' });
+  const attenzione = trovati && sv('svg', { class: 'attenzione', viewBox: '0 0 24 24', 'aria-hidden': 'true' }, sv('path', { d: 'M12 3.8L21.2 20H2.8zM12 10v4.4' }), sv('circle', { class: 'p', cx: 12, cy: 17.2, r: 1.3 })); // il numero lo sa il catalogo: è scritto sotto
+  const cerca = () => { const t = episodiTrovati(o, +st.value); trovati.hidden = !t; attenzione.toggleAttribute('hidden', !t); trovati.replaceChildren(astro(), t); };
+  if (st) st.oninput = () => { tot.value = (+st.value || null) === o.st ? o.tot ?? '' : uscite(o)[st.value - 1] ?? ''; if (trovati) cerca(); };
+  if (trovati) cerca();
   a.required = true; nome.data = `Sono a ${PAROLE[o.u || unita[0]][0]}`;
   const intero = (i) => (i.value === '' ? null : Math.max(0, Math.floor(+i.value)));
-  return { nodi: [u && el('label', {}, 'Conto in', u), st && el('label', {}, 'Stagione', st), el('label', {}, nome, a), el('label', {}, 'Di quanti', tot)],
+  return { nodi: [u && el('label', {}, 'Conto in', u), st && el('label', {}, 'Stagione', st), el('label', {}, nome, a), el('label', {}, 'Di quanti', attenzione, tot), trovati],
     leggi: () => ({ st: st ? intero(st) || null : null, a: intero(a) ?? 0, u: u ? u.value : unita[0], tot: intero(tot) || null }) };
 }
 
 function scheda(o) {
   const c = conPunto(o) && campiPunto(o), torna = o.v || o.gia;
-  return el('form', { class: 'pannello', onsubmit: (e) => { e.preventDefault(); const p = c.leggi(); if (p.tot === o.tot) p.tot = null; aperta = null; fatto(`${o.t}: salvato`, [{ azione: 'punto', riga: o.id, avanti: false, ...p }]); } },
+  return el('form', { class: 'pannello', onsubmit: (e) => { e.preventDefault(); const p = c.leggi(); if (p.tot === o.tot && p.st === o.st && p.u === o.u) p.tot = null; aperta = null; fatto(`${o.t}: salvato`, [{ azione: 'punto', riga: o.id, avanti: false, ...p }]); } },
     c && el('div', { class: 'campi' }, c.nodi), c && el('button', { class: 'primo' }, 'Salva'),
     el('div', { class: 'fila' }, el('button', { type: 'button', onclick: () => apri(o, 'fine') }, 'Finito'),
       el('button', { type: 'button', onclick: () => { aperta = null; fatto(`${o.t}: ${torna ? 'torna fra i finiti' : 'messo da parte, tengo il segno'}`, [{ azione: 'parte', riga: o.id }]); } }, 'Metti da parte')));
 }
 
+// «oggi», «altra data» o «non ricordo»: riempie m.giorno e m.data. Con `scelto` ogni scelta vale subito, e «altra data» apre il calendario.
+function sceltaData(m, scelto) {
+  const quando = el('div', { class: 'fila', role: 'group', 'aria-label': 'Quando' });
+  const data = el('input', { type: 'date', 'aria-label': 'Data', max: giornoLocale(new Date()), value: m.data || '', onchange: () => { m.data = data.value; scelto?.(); } });
+  const agg = () => { [...quando.children].forEach((b) => b.setAttribute('aria-pressed', String(b.textContent === m.giorno))); data.hidden = m.giorno !== 'altra data'; };
+  quando.append(...['oggi', 'altra data', 'non ricordo'].map((g) => el('button', { type: 'button', onclick: () => {
+    m.giorno = g; agg();
+    if (scelto && g === 'altra data') try { data.showPicker(); } catch {} // se il telefono non lo permette resta il campo da toccare
+    else scelto?.();
+  } }, g)));
+  agg();
+  return [quando, data];
+}
+
 // Stelline e data. `m` è il modulo che si riempie: { voto, giorno, data }.
 function votoEData(m) {
-  const vota = el('div', { class: 'vota', role: 'group', 'aria-label': 'Voto' }), quando = el('div', { class: 'fila', role: 'group', 'aria-label': 'Quando' });
-  const data = el('input', { type: 'date', 'aria-label': 'Data', max: giornoLocale(new Date()), value: m.data || '', onchange: () => { m.data = data.value; } });
-  const agg = () => {
-    [...vota.children].forEach((b, i) => { b.replaceChildren(stellina(i < m.voto)); b.setAttribute('aria-pressed', String(i + 1 === m.voto)); });
-    [...quando.children].forEach((b) => b.setAttribute('aria-pressed', String(b.textContent === m.giorno))); data.hidden = m.giorno !== 'altra data';
-  };
+  const vota = el('div', { class: 'vota', role: 'group', 'aria-label': 'Voto' });
+  const agg = () => [...vota.children].forEach((b, i) => { b.replaceChildren(stellina(i < m.voto)); b.setAttribute('aria-pressed', String(i + 1 === m.voto)); });
   vota.append(...[1, 2, 3, 4, 5].map((i) => el('button', { type: 'button', 'aria-label': quanteStelle(i), onclick: () => { m.voto = m.voto === i ? 0 : i; agg(); } })));
-  quando.append(...['oggi', 'altra data', 'non ricordo'].map((g) => el('button', { type: 'button', onclick: () => { m.giorno = g; agg(); } }, g)));
   agg();
-  return [vota, quando, data];
+  return [vota, ...sceltaData(m)];
 }
 
 // La scelta della console, o del formato: riempie m[k].

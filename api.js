@@ -76,6 +76,7 @@ async function invia(uscendo) {
   stato.dubbi = (stato.dubbi || []).filter((d) => !salvate.some((op) => op.azione === 'conferma' && op.riga === d.riga));
   viste = null; salvaCoda(); salvaStato(); disegnaUltimi();
   if (r.scartate.length) mostraErrore(r.scartate.map((s) => { const op = ops.find((x) => x.id === s.id); return `${op.azione === 'annulla' ? 'Non annullato' : 'Non salvato'}: «${op.titolo || titoli[op.riga] || 'titolo sconosciuto'}», ${s.errore}.`; }).join(' '), true);
+  const rifiutato = ops.find((op) => op.azione === 'nuovo' && no.includes(op.id)); if (rifiutato) riscrivi(rifiutato);
   if (r.errore) { mostraErrore(spiega(r)); return null; }
   return r.salvate.length + r.scartate.length > 0 || null;
 }

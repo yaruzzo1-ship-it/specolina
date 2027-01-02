@@ -1,5 +1,5 @@
 // Cambia il numero a ogni modifica dell'app, altrimenti il telefono tiene la versione vecchia.
-const CACHE = 'specolina-v11';
+const CACHE = 'specolina-v12';
 const FILE = ['./', 'api.js', 'app.js', 'cielo.js', 'continua.js', 'demo.js', 'effetti.js', 'elenco.js', 'figure.js', 'forme.js', 'giochi.js', 'grafici.js', 'icon-192-v1.png', 'icon-512-v1.png', 'index.html', 'logic.js', 'manifest.webmanifest', 'nuovo.js', 'osservatorio.js', 'saghe.js', 'serif.woff', 'statistiche.js', 'stile.css'];
 
 self.addEventListener('install', (e) => {

@@ -111,6 +111,12 @@ function stagioni(o) {
 const novita = (opere) => opere.filter((o) => o.s === 'f' && (o.tipo === 'serie' || o.tipo === 'anime') && uscite(o).length > visteDi(o));
 const comincia = (o) => { const st = visteDi(o) + 1; return { azione: 'corso', riga: o.id, punto: { st, a: 0, u: 'episodi', tot: uscite(o)[st - 1] || null } }; };
 
+// Gli episodi che il catalogo conosce, '' se non li ha: della stagione `st` e di tutte quelle uscite. Una stagione senza numero toglie il totale.
+function episodiTrovati(o, st) {
+  const l = uscite(o), n = l[st - 1], tutti = l.length && l.every(Boolean) ? l.reduce((a, b) => a + b, 0) : 0, conta = (x) => `${x} ${x === 1 ? 'episodio' : 'episodi'}`, dove = vaAvanti(o) ? 'finora' : 'in tutto';
+  return n ? `Stagione ${st}: ${conta(n)}${tutti && l.length > 1 ? `, ${tutti} ${dove}` : ''}` : tutti ? `${conta(tutti)} ${dove}` : '';
+}
+
 // Il punto raggiunto: { nome, n, di, quota, sotto } se c'è un numero da mostrare in grande, altrimenti solo la frase `sotto`.
 function dove(o) {
   if (!conPunto(o)) return { sotto: o.tipo === 'giochi' ? 'In corso' : 'Iniziato' };
@@ -186,10 +192,13 @@ function opFinito(o, m, oggi) {
   if (senzaConsole(o) && !m.piattaforma) throw new Error('Scegli la piattaforma.');
   return { azione: 'finito', riga: o.id, voto: m.voto, fine: dataFine(m, oggi), ...(senzaConsole(o) && { piattaforma: m.piattaforma }) };
 }
+// Cambia solo la data di un titolo già finito.
+const opData = (o, m, oggi) => ({ azione: 'data', riga: o.id, fine: dataFine(m, oggi) });
 function dataFine({ giorno, data }, oggi) {
   if (giorno === 'oggi') return oggi;
   if (giorno !== 'altra data') return '';
   if (!data) throw new Error('Scegli la data, oppure tocca «non ricordo».');
+  if (data < '1900') throw new Error('Controlla l’anno.');
   if (data > oggi) throw new Error('Quella data è nel futuro.');
   return data;
 }
@@ -270,4 +279,4 @@ class Coda {
   toJSON() { return this.voci; }
 }
 
-if (typeof module !== 'undefined') module.exports = { PIATTAFORME, FORMATI, TIPI_NOTA, daGiocare, NOME, CONTA, PAROLE, GRUPPO, giornoLocale, applica, cambiate, rinomina, conPunto, allaFine, prossima, stagioni, novita, comincia, dove, bottone, cercaOpere, quarta, raggruppa, accese, ordina, prossimoDaVotare, opNuovo, opFinito, partenza, chiedeDove, rimetti, ultimiInseriti, dataFine, unisci, contengono, Ricerca, ATTESA, Coda };
+if (typeof module !== 'undefined') module.exports = { PIATTAFORME, FORMATI, TIPI_NOTA, daGiocare, NOME, CONTA, PAROLE, GRUPPO, giornoLocale, applica, cambiate, rinomina, conPunto, allaFine, prossima, stagioni, novita, comincia, dove, bottone, cercaOpere, quarta, raggruppa, accese, ordina, prossimoDaVotare, opNuovo, opFinito, partenza, chiedeDove, rimetti, ultimiInseriti, dataFine, opData, episodiTrovati, unisci, contengono, Ricerca, ATTESA, Coda };

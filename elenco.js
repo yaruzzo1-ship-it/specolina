@@ -4,11 +4,26 @@ const gruppiAperti = new Set();
 
 const vota = (o, dove) => el('div', { class: 'vota', role: 'group', 'aria-label': `Voto a ${o.t}` }, [1, 2, 3, 4, 5].map((i) => el('button', { ...premuto(o.v === i), 'data-f': `${dove} ${i}`, 'aria-label': quanteStelle(i), onclick: () => fatto(`${o.t}: ${quanteStelle(i)}`, [{ azione: 'voto', riga: o.id, voto: i }]) }, stellina(i <= o.v))));
 
+// La data è un pianeta sulla sua orbita: gennaio in alto, poi in senso orario. Senza data l'orbita è tratteggiata e vuota.
+let quando = null; // id del titolo di cui si sta cambiando la data
+function orbita(fine) {
+  const a = (Number(fine.slice(5, 7)) - 1 + Number(fine.slice(8)) / 31) / 6 * Math.PI;
+  return sv('svg', { viewBox: '0 0 24 24', 'aria-hidden': 'true' }, sv('circle', { cx: 12, cy: 12, r: 8.5, 'stroke-dasharray': fine ? null : '2.2 3.14' }), sv('circle', { class: 'p', cx: 12, cy: 12, r: 1.8 }), fine && sv('circle', { class: 'p', cx: 12 + 8.5 * Math.sin(a), cy: 12 - 8.5 * Math.cos(a), r: 3.4 }));
+}
+function dataVista(o) {
+  const su = quando === o.id, oggi = giornoLocale(new Date()), m = { giorno: !o.fine ? 'non ricordo' : o.fine === oggi ? 'oggi' : 'altra data', data: o.fine }, sbaglio = el('p', { class: 'sbaglio', role: 'alert' });
+  const salva = () => {
+    try { const op = opData(o, m, oggi); quando = null; if (op.fine === o.fine) disegnaElenco(); else fatto(`${o.t}: ${op.fine ? giornoLungo(op.fine) : 'senza data'}`, [op]); } catch (e) { sbaglio.textContent = e.message; }
+  };
+  return [el('button', { class: 'quando', 'aria-expanded': String(su), 'data-f': 'quando ' + o.id, onclick: () => { quando = su ? null : o.id; disegnaElenco(); } }, orbita(o.fine), maiuscola(TESTO[o.tipo][1]), el('b', {}, o.fine ? giornoLungo(o.fine) : 'senza data')),
+    su && el('div', { class: 'cambia-data' }, sceltaData(m, salva), sbaglio)];
+}
+
 function rigaOpera(o) {
   const su = scelto === o.id, corso = o.s === 'c';
   return el('li', { class: 'opera', style: `--c:var(--${o.tipo})` },
-    el('button', { class: 'tocca', 'aria-expanded': String(su), 'data-f': 'riga ' + o.id, onclick: () => { scelto = su ? null : o.id; disegnaElenco(); } }, mini(o.tipo, o.t, corso ? 'corso' : fatta(o) ? 'finito' : 'lista'), el('span', {}, el('b', {}, o.t), el('span', { class: 'dove' }, [sottoTitolo(o), corso && o.v && 'in corso'].filter(Boolean).join(', '))), o.v ? stelle(o.v) : el('span', { class: 'dove' }, corso ? 'in corso' : fatta(o) ? 'da votare' : 'in lista')),
-    su && el('div', { class: 'dentro' }, fatta(o) && vota(o, 'voto ' + o.id), !!stagioni(o).frasi.length && el('div', { class: 'capitoli' }, filaStagioni(o, 120), el('div', {}, frasiStagioni(o))), novita([o]).length > 0 && tastoNuova(o),
+    el('button', { class: 'tocca', 'aria-expanded': String(su), 'data-f': 'riga ' + o.id, onclick: () => { scelto = su ? null : o.id; quando = null; disegnaElenco(); } }, mini(o.tipo, o.t, corso ? 'corso' : fatta(o) ? 'finito' : 'lista'), el('span', {}, el('b', {}, o.t), el('span', { class: 'dove' }, [sottoTitolo(o), corso && o.v && 'in corso'].filter(Boolean).join(', '))), o.v ? stelle(o.v) : el('span', { class: 'dove' }, corso ? 'in corso' : fatta(o) ? 'da votare' : 'in lista')),
+    su && el('div', { class: 'dentro' }, fatta(o) && vota(o, 'voto ' + o.id), fatta(o) && dataVista(o), !!stagioni(o).frasi.length && el('div', { class: 'capitoli' }, filaStagioni(o, 120), el('div', {}, frasiStagioni(o))), novita([o]).length > 0 && tastoNuova(o),
       el('div', { class: 'passi' }, corso ? el('button', { onclick: () => vai('continua') }, 'Apri in Continua')
         : el('button', { class: 'primo', 'data-f': 'corso ' + o.id, onclick: () => { scelto = null; if (chiedeDove(o)) return chiediDove(o); fatto(`${o.t}: ora è in Continua`, [rimetti(o)]); } }, fatta(o) ? `${TESTO[o.tipo][0]}: metti in corso` : 'Metti in corso'), cestino(o))));
 }

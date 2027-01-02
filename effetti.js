@@ -45,6 +45,11 @@ function effetto(o, op, stagioni) {
     return riga('Votato');
   }
 
+  if (op.azione === 'data') { // quando l'ha finito, '' = non ricordo; il Diario racconta i gesti e non cambia
+    if (op.fine !== o.fine) campi.fine = op.fine;
+    return niente;
+  }
+
   if (op.azione === 'nota') { // op.nota: la nota da correggere; senza, se ne aggiunge una
     const n = { id: op.nota || op.id, url: '', t: op.titolo.trim(), k: op.tipo || '', x: op.testo || '' }, c = o.note || [], i = c.findIndex((x) => x.id === n.id);
     campi.note = i < 0 ? [n, ...c] : c.map((x, j) => (j === i ? { ...n, url: x.url } : x));
